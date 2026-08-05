@@ -1,12 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  serverExternalPackages: ["@netlify/blobs"],
   // Optimize for production
   compress: true,
-  
-  // Experimental features for better chunk handling
-  experimental: {
-    optimizePackageImports: ['framer-motion', 'lottie-react'],
-  },
   
   // Allow cross-origin requests ONLY in development mode
   // This setting is IGNORED in production builds

@@ -1,6 +1,7 @@
 "use client";
 import { useLanguage } from "@/contexts/LanguageContext";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function AboutPage() {
   const { t } = useLanguage();
@@ -9,7 +10,8 @@ export default function AboutPage() {
     <div>
       {/* Hero Section */}
       <section className="relative min-h-[60dvh] flex items-center bg-[var(--space-black)] text-white overflow-hidden">
-        <div className="absolute inset-0 opacity-30 bg-[url('/window.svg')] bg-cover bg-center pointer-events-none" />
+        <Image src="/about/range-rover-reveal-hero.jpeg" alt="Range Rover Sport presentation" fill priority className="object-cover object-center opacity-55" sizes="100vw" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/30 pointer-events-none" />
         <div className="container-padded mx-auto max-w-7xl py-20 sm:py-28 lg:py-36 px-4 relative z-10">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-semibold tracking-tight mb-6 lg:mb-8">
             {t('aboutUsTitle')}
@@ -34,12 +36,9 @@ export default function AboutPage() {
               {t('aboutUsMissionText')}
             </p>
           </div>
-          <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
-            <div className="aspect-square flex items-center justify-center">
-              <svg className="w-24 h-24 sm:w-32 sm:h-32 lg:w-40 lg:h-40 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
+          <div className="relative min-h-[360px] sm:min-h-[440px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
+            <Image src="/about/range-rover-front-detail.jpeg" alt="Range Rover Sport front lighting detail" fill className="object-cover transition-transform duration-700 hover:scale-[1.03]" sizes="(max-width: 1024px) 100vw, 50vw" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           </div>
         </div>
       </section>
@@ -48,12 +47,17 @@ export default function AboutPage() {
       <section className="bg-zinc-50 dark:bg-zinc-900/30 py-12 sm:py-16 lg:py-20">
         <div className="container-padded mx-auto max-w-7xl px-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-            <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow order-2 lg:order-1">
-              <div className="aspect-square flex items-center justify-center">
-                <svg className="w-24 h-24 sm:w-32 sm:h-32 lg:w-40 lg:h-40 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 order-2 lg:order-1">
+              <div className="relative min-h-[300px] sm:min-h-[420px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
+                <Image src="/about/range-rover-stage.jpeg" alt="Range Rover Sport presentation stage" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
+              </div>
+              <div className="flex flex-col gap-3 sm:gap-4">
+                <div className="relative min-h-[144px] sm:min-h-[202px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
+                  <Image src="/about/range-rover-studio.jpeg" alt="Range Rover Sport studio presentation" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
+                </div>
+                <div className="relative min-h-[144px] sm:min-h-[202px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
+                  <Image src="/about/land-rover-driver.jpeg" alt="Land Rover performance driver" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
+                </div>
               </div>
             </div>
             <div className="order-1 lg:order-2">
@@ -104,7 +108,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          {/* Confidentiality */}
+          {/* Trust */}
           <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
             <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-[var(--accent-gold)]/10 flex items-center justify-center mb-4 lg:mb-6">
               <svg className="w-6 h-6 lg:w-8 lg:h-8 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -112,10 +116,10 @@ export default function AboutPage() {
               </svg>
             </div>
             <h3 className="text-lg lg:text-xl xl:text-2xl font-semibold mb-3 lg:mb-4 text-zinc-900 dark:text-white">
-              {t('aboutUsConfidentiality')}
+              {t('aboutUsTrust')}
             </h3>
             <p className="text-sm lg:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              {t('aboutUsConfidentialityText')}
+              {t('aboutUsTrustText')}
             </p>
           </div>
 

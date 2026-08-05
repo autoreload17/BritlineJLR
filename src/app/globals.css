@@ -277,6 +277,73 @@ body {
 
 .logo-stripe {
   min-width: 100%;
+  height: clamp(2px, 0.6vw, 3px);
+  border-radius: 2px;
+  background: linear-gradient(to right, rgba(0, 66, 37, 0.2) 0%, rgba(0, 66, 37, 0.7) 15%, #004225 35%, #004225 65%, rgba(0, 66, 37, 0.7) 85%, rgba(0, 66, 37, 0.2) 100%);
+  box-shadow: 0 0 15px rgba(0, 66, 37, 0.9), 0 0 8px rgba(0, 66, 37, 0.5);
+}
+
+.header-brand-group {
+  display: flex;
+  align-items: center;
+  gap: clamp(2.4rem, 2.8vw, 3rem);
+}
+
+.header-brand-logos {
+  display: none;
+  align-items: center;
+  gap: clamp(0.35rem, 0.65vw, 0.65rem);
+  height: 36px;
+}
+
+.header-brand-logos img {
+  display: block;
+  flex: none;
+  object-fit: contain;
+}
+
+.header-jlr-logo {
+  width: 28px;
+  height: 27px;
+}
+
+.header-jaguar-logo {
+  width: 54px;
+  height: 34px;
+}
+
+.header-land-rover-logo {
+  width: 43px;
+  height: 34px;
+}
+
+@media (min-width: 1024px) {
+  .header-brand-logos {
+    display: flex;
+  }
+}
+
+@media (min-width: 1280px) {
+  .header-jlr-logo {
+    width: 32px;
+    height: 30px;
+  }
+
+  .header-jaguar-logo {
+    width: 62px;
+    height: 38px;
+  }
+
+  .header-land-rover-logo {
+    width: 49px;
+    height: 38px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .header-jlr-logo {
+    filter: invert(1) brightness(1.08);
+  }
 }
 
 /* Для светлой темы */
@@ -635,4 +702,14 @@ body {
   text-rendering: optimizeLegibility;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
+}
+
+
+/* Britline logo without JLR */
+.logo-container {
+  gap: 0 !important;
+}
+
+.logo-text {
+  margin-right: 0 !important;
 }

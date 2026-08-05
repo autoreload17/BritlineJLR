@@ -15,17 +15,17 @@ export default function NoServicesFound() {
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 text-sm sm:text-base">
           <a 
-            href="tel:+447840000321" 
+            href="https://t.me/Britline_centr" 
             className="text-[var(--accent-gold)] hover:underline font-medium"
           >
-            +44 784 0000 321
+            Telegram
           </a>
           <span className="text-zinc-400 dark:text-zinc-600">•</span>
           <a 
-            href="tel:+441622801501" 
+            href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr" 
             className="text-[var(--accent-gold)] hover:underline font-medium"
           >
-            +44 1622 801 501
+            Instagram
           </a>
         </div>
       </div>

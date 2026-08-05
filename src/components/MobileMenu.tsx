@@ -143,23 +143,23 @@ export default function MobileMenu() {
                 <div className="border-t border-[var(--border-color)] pt-4 mt-2">
                   <div className="flex flex-col gap-2.5 sm:gap-2">
                     <a
-                      href="tel:+447840000321"
+                      href="https://t.me/Britline_centr"
                       className="text-base sm:text-sm font-medium text-[var(--foreground)] hover:text-[var(--accent-gold)] transition-colors py-2 min-h-[44px] flex items-center"
                       onClick={() => setIsOpen(false)}
                     >
-                      0784 0000 321
+                      Telegram
                     </a>
                     <a
-                      href="tel:+441622801501"
+                      href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr"
                       className="text-base sm:text-sm font-medium text-[var(--foreground)] hover:text-[var(--accent-gold)] transition-colors py-2 min-h-[44px] flex items-center"
                       onClick={() => setIsOpen(false)}
                     >
-                      01622 801 501
+                      Instagram
                     </a>
                   </div>
                   <div className="flex items-center gap-4 sm:gap-5 mt-4 sm:mt-5">
                     <a
-                      href="https://t.me/lr_chip"
+                      href="https://t.me/Britline_centr"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:opacity-80 transition-opacity"
@@ -169,7 +169,7 @@ export default function MobileMenu() {
                       <TelegramIcon size={24} />
                     </a>
                     <a
-                      href="https://instagram.com/ir_chip"
+                      href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:opacity-80 transition-opacity"
@@ -179,7 +179,7 @@ export default function MobileMenu() {
                       <InstagramIcon size={24} />
                     </a>
                     <a
-                      href="https://wa.me/447840000321"
+                      href="https://t.me/Britline_centr"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:opacity-80 transition-opacity"

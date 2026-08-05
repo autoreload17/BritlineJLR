@@ -1,10 +1,11 @@
 "use client";
+export const dynamic = "force-dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "@/components/SocialIcons";
+import { TelegramIcon, InstagramIcon, WhatsAppIcon, PhoneIcon } from "@/components/SocialIcons";
 import BrandLogos from "@/components/BrandLogos";
 
 type Work = {
@@ -778,7 +779,7 @@ function TopOrdersSection() {
 }
 
 export default function Home() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const router = useRouter();
   const [offerOpen, setOfferOpen] = useState(false);
   const [cookieAccepted, setCookieAccepted] = useState(false);
@@ -891,6 +892,97 @@ export default function Home() {
     }
   };
 
+
+  const isRu = language === 'ru';
+  const homeCopy = {
+    heroTitle: isRu
+      ? 'Britline centr — специализированный сервис Jaguar Land Rover в Минске'
+      : 'Britline centr — dedicated Jaguar Land Rover service in Minsk',
+    heroPoints: isRu
+      ? [
+          'Сервисное обслуживание и ремонт автомобилей Jaguar Land Rover.',
+          'Диагностика, автоэлектрика и поиск сложных неисправностей.',
+          'Программирование блоков, retrofit и установка оригинальных опций.',
+          'Профильный опыт команды, дилерское программное обеспечение и гарантия на работы.',
+        ]
+      : [
+          'Service and repair for Jaguar Land Rover vehicles.',
+          'Diagnostics, auto electrics and complex fault finding.',
+          'Module programming, retrofit and installation of genuine options.',
+          'Specialist experience, dealer-level software and warranty on completed work.',
+        ],
+    services: isRu
+      ? [
+          {
+            title: 'Сервис и ремонт',
+            description: 'Сервисное обслуживание, ремонт автоэлектрики, двигателя и подвески. Работаем с учётом регламентов и технических особенностей каждого автомобиля JLR.',
+            details: ['Сервисное обслуживание', 'Ремонт автоэлектрики', 'Ремонт двигателя', 'Ремонт подвески'],
+            image: '/images/services/service-repair.jpeg',
+            link: '/contact',
+          },
+          {
+            title: 'Программирование и дооснащение',
+            description: 'Программирование электронных модулей, активация заводских функций и интеграция оригинальных опций с корректной логикой работы.',
+            details: ['Обновление ПО', 'Программирование блоков', 'Активация функций', 'Retrofit и оригинальные опции'],
+            image: '/images/services/programming-retrofit.jpeg',
+            link: '/retrofits',
+          },
+          {
+            title: 'Дополнительные услуги',
+            description: 'Дополнительные работы для комфортной и безопасной эксплуатации автомобиля — от ремонта рулевого управления до сезонного обслуживания.',
+            details: ['Ремонт электрореек', 'Проточка тормозных дисков', 'Заправка кондиционера', 'Шиномонтаж'],
+            image: '/images/services/diagnostics-electric.jpeg',
+            link: '/additional-services',
+          },
+        ]
+      : [
+          {
+            title: 'Service and repair',
+            description: 'Scheduled maintenance, auto electrical, engine and suspension repair, carried out with the regulations and technical specifics of each JLR vehicle in mind.',
+            details: ['Scheduled maintenance', 'Auto electrical repair', 'Engine repair', 'Suspension repair'],
+            image: '/images/services/service-repair.jpeg',
+            link: '/contact',
+          },
+          {
+            title: 'Programming and retrofit',
+            description: 'Electronic module programming, factory feature activation and integration of genuine options with correct system logic.',
+            details: ['Software updates', 'Module programming', 'Feature activation', 'Retrofit and genuine options'],
+            image: '/images/services/programming-retrofit.jpeg',
+            link: '/retrofits',
+          },
+          {
+            title: 'Additional services',
+            description: 'Additional work for comfortable and safe vehicle operation, from electric steering rack repair to seasonal maintenance.',
+            details: ['Electric steering rack repair', 'Brake disc resurfacing', 'Air conditioning recharge', 'Tyre service'],
+            image: '/images/services/diagnostics-electric.jpeg',
+            link: '/additional-services',
+          },
+        ],
+    facts: isRu
+      ? [
+          'Специализация только на Jaguar Land Rover',
+          'Дилерское программное обеспечение и профильный инструмент',
+          'Более 5 лет практического опыта команды с JLR',
+          'Гарантия на установленные запчасти и выполненные работы',
+          'Wi‑Fi, парковка и удобный прием автомобилей из всей Беларуси',
+        ]
+      : [
+          'Focused exclusively on Jaguar Land Rover',
+          'Dealer-level software and specialist equipment',
+          'More than 5 years of hands-on JLR experience',
+          'Warranty on installed parts and completed work',
+          'Wi‑Fi, parking and convenient reception for clients from across Belarus',
+        ],
+    contactTitle: isRu ? 'Контакты' : 'Contacts',
+    addressLabel: isRu ? 'Адрес' : 'Address',
+    address: isRu ? 'Колодищанский сельсовет, 40/4\nМинск, Беларусь' : 'Kolodishchansky selsovet, 40/4\nMinsk, Belarus',
+    connect: isRu ? 'Связаться с нами' : 'Connect with us',
+    formTitle: isRu ? 'Нужна консультация по Jaguar Land Rover?' : 'Need a Jaguar Land Rover consultation?',
+    formDesc: isRu ? 'Оставьте контакт и VIN — мы проверим комплектацию, подберем решение и согласуем удобное время визита.' : 'Leave your contact and VIN — we will check the specification, suggest the right solution and agree a convenient visit time.',
+    finalTitle: isRu ? 'Сервис JLR без лишнего шума' : 'JLR service without unnecessary noise',
+    finalDesc: isRu ? 'Спокойный профессиональный подход: сначала диагностика и понятное объяснение, затем работа и проверка результата.' : 'A calm professional approach: diagnostics and a clear explanation first, then the work and final checks.',
+  };
+
   const handleOfferSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -997,7 +1089,6 @@ export default function Home() {
             }}
           >
             <source src="/videos/hero-video.mp4" type="video/mp4" />
-            <source src="/videos/hero-video.webm" type="video/webm" />
           </video>
         )}
         
@@ -1012,13 +1103,12 @@ export default function Home() {
         {/* Content */}
         <div className="relative z-10 container-padded mx-auto max-w-6xl py-12 sm:py-20 px-4">
           <h1 className="text-[clamp(32px,5vw,56px)] font-semibold leading-tight max-w-4xl mb-4">
-            {t('heroTitle')}
+            {homeCopy.heroTitle}
           </h1>
           <div className="space-y-2 text-base sm:text-lg text-zinc-300 max-w-3xl mb-8">
-            <p>{t('heroPoint1')}</p>
-            <p>{t('heroPoint2')}</p>
-            <p>{t('heroPoint3')}</p>
-            <p>{t('heroPoint4')}</p>
+            {homeCopy.heroPoints.map((point) => (
+              <p key={point}>{point}</p>
+            ))}
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <button 
@@ -1031,53 +1121,52 @@ export default function Home() {
               href="/contact"
               className="h-12 sm:h-11 px-6 sm:px-5 rounded-full border-2 border-white/30 bg-white/10 backdrop-blur text-base sm:text-sm font-semibold inline-flex items-center justify-center min-h-[44px] sm:min-h-0 hover:bg-white/20 active:scale-95 transition-all"
             >
-              {t('contacts')}
+              {homeCopy.contactTitle}
             </Link>
           </div>
         </div>
       </section>
 
       {/* SERVICES */}
-      <section className="container-padded mx-auto max-w-6xl py-12 sm:py-16 px-4">
-        <h2 className="text-2xl sm:text-3xl font-semibold mb-8 text-zinc-900 dark:text-white">{t('services')}</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[
-            {
-              title: t('retrofits'),
-              description: t('retrofitsDescription'),
-              link: "/retrofits"
-            },
-            {
-              title: t('featuresActivation'),
-              description: t('featuresActivationDescription'),
-              link: "/features-activation"
-            },
-            {
-              title: t('powerUpgrade'),
-              description: t('powerUpgradeDescription'),
-              link: "/power-upgrade"
-            },
-            {
-              title: t('accessories'),
-              description: t('accessoriesDescription'),
-              link: "/accessories"
-            },
-            {
-              title: t('carRepair'),
-              description: t('carRepairDescription'),
-              link: "/contact"
-            }
-          ].map((service) => (
+      <section className="container-padded mx-auto max-w-6xl py-12 sm:py-20 px-4">
+        <div className="max-w-3xl mb-8 sm:mb-12">
+          <h2 className="text-2xl sm:text-3xl font-semibold mb-3 text-zinc-900 dark:text-white">{t('services')}</h2>
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            {isRu
+              ? 'Полный цикл работ для Jaguar и Land Rover — от планового обслуживания до сложной электроники и заводского дооснащения.'
+              : 'A complete range of work for Jaguar and Land Rover — from scheduled maintenance to complex electronics and factory-level upgrades.'}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+          {homeCopy.services.map((service, index) => (
             <Link
               key={service.title}
               href={service.link}
-              className="rounded-2xl border border-[var(--border-color)] p-6 hover:shadow-lg transition-shadow flex flex-col h-full"
+              className="group relative min-h-[460px] sm:min-h-[520px] rounded-3xl overflow-hidden border border-white/10 bg-[var(--space-black)] text-white shadow-xl hover:shadow-2xl transition-all duration-500"
             >
-              <h3 className="text-lg font-semibold mb-3">{service.title}</h3>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4 flex-1">{service.description}</p>
-              <div className="mt-auto pt-4">
-                <span className="inline-block w-full text-center px-4 py-2.5 rounded-full bg-[var(--accent-gold)] text-white text-sm font-semibold hover:opacity-90 transition-opacity">
-                  {t('goToServices')}
+              <Image
+                src={service.image}
+                alt={service.title}
+                fill
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.035]"
+                sizes="(max-width: 1024px) 100vw, 33vw"
+                unoptimized
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/5" />
+              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7 flex flex-col">
+                <div className="text-xs tracking-[0.22em] uppercase text-white/55 mb-3">0{index + 1}</div>
+                <h3 className="text-2xl font-semibold mb-3 leading-tight">{service.title}</h3>
+                <p className="text-sm text-zinc-300 leading-relaxed mb-5">{service.description}</p>
+                <div className="space-y-2 mb-6">
+                  {service.details.map((detail) => (
+                    <div key={detail} className="flex items-center gap-3 text-sm text-white/90">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)] flex-shrink-0" />
+                      <span>{detail}</span>
+                    </div>
+                  ))}
+                </div>
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-white group-hover:text-[var(--accent-gold)] transition-colors">
+                  {t('goToServices')} <span aria-hidden="true">→</span>
                 </span>
               </div>
             </Link>
@@ -1109,7 +1198,7 @@ export default function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
               ),
-              text: t('fact1')
+              text: homeCopy.facts[0]
             },
             {
               icon: (
@@ -1118,7 +1207,7 @@ export default function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
               ),
-              text: t('fact2')
+              text: homeCopy.facts[1]
             },
             {
               icon: (
@@ -1126,7 +1215,7 @@ export default function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               ),
-              text: t('fact3')
+              text: homeCopy.facts[2]
             },
             {
               icon: (
@@ -1134,7 +1223,7 @@ export default function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               ),
-              text: t('fact4')
+              text: homeCopy.facts[3]
             },
             {
               icon: (
@@ -1142,7 +1231,7 @@ export default function Home() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               ),
-              text: t('fact5')
+              text: homeCopy.facts[4]
             }
           ].map((item, i) => (
             <div key={i} className="flex items-start gap-3 text-sm text-zinc-600 dark:text-zinc-400">
@@ -1190,43 +1279,21 @@ export default function Home() {
                       </div>
                       <div className="flex-1">
                         <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1 uppercase tracking-wider">
-                          Address
+                          {homeCopy.addressLabel}
                         </p>
-                        <p className="text-sm sm:text-base md:text-base lg:text-lg text-zinc-900 dark:text-white leading-relaxed font-light">
-                          Unit 29 Integra:ME, Parkwood Industrial Estate<br />
-                          Bircholt Road, Maidstone, ME15 9GQ
+                        <p className="text-sm sm:text-base md:text-base lg:text-lg text-zinc-900 dark:text-white leading-relaxed font-light whitespace-pre-line">
+                          {homeCopy.address}
                         </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Phone Numbers */}
-                  <div className="space-y-3 sm:space-y-4">
-                    <div className="group">
-                      <div className="flex items-start gap-3 sm:gap-4">
-                        <div className="mt-1 flex-shrink-0">
-                          <svg className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                          </svg>
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-2 uppercase tracking-wider">
-                            Phone
-                          </p>
-                          <div className="space-y-1.5 sm:space-y-2">
-                            <a 
-                              href="tel:+447840000321" 
-                              className="block text-base sm:text-lg md:text-lg lg:text-xl text-zinc-900 dark:text-white hover:text-[var(--accent-gold)] transition-colors duration-300 font-light tracking-wide"
-                            >
-                              +44 784 0000 321
-                            </a>
-                            <a 
-                              href="tel:+441622801501" 
-                              className="block text-base sm:text-lg md:text-lg lg:text-xl text-zinc-900 dark:text-white hover:text-[var(--accent-gold)] transition-colors duration-300 font-light tracking-wide"
-                            >
-                              +44 1622 801 501
-                            </a>
-                          </div>
+                        <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-100 dark:bg-zinc-900">
+                          <iframe
+                            title={isRu ? 'Britline на Google Картах' : 'Britline on Google Maps'}
+                            src="https://www.google.com/maps?q=Britline%20%D1%86%D0%B5%D0%BD%D1%82%D1%80%2C%20%D0%9A%D0%BE%D0%BB%D0%BE%D0%B4%D0%B8%D1%89%D0%B0%D0%BD%D1%81%D0%BA%D0%B8%D0%B9%20%D1%81%D0%B5%D0%BB%D1%8C%D1%81%D0%BE%D0%B2%D0%B5%D1%82%2C%2040%2F4&z=17&output=embed"
+                            width="100%"
+                            height="180"
+                            loading="lazy"
+                            referrerPolicy="no-referrer-when-downgrade"
+                            className="block w-full grayscale-[15%] contrast-[1.04]"
+                          />
                         </div>
                       </div>
                     </div>
@@ -1268,79 +1335,56 @@ export default function Home() {
                   <div className="space-y-6 sm:space-y-8">
                     <div>
                       <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-4 sm:mb-6 uppercase tracking-wider">
-                        Connect With Us
+                        {homeCopy.connect}
                       </p>
                       
-                      {/* Premium Social Icons */}
-                      <div className="flex flex-col gap-3 sm:gap-4 md:gap-4 lg:gap-4">
+                      {/* Contact buttons */}
+                      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                         <a
-                          href="https://t.me/britlinejlr"
+                          href="https://t.me/Britline_centr"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg sm:rounded-xl border border-zinc-200/50 dark:border-zinc-800/50 bg-white/50 dark:bg-zinc-900/30 hover:bg-[var(--accent-gold)]/10 hover:border-[var(--accent-gold)]/30 transition-all duration-300 hover:shadow-lg"
+                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
                           aria-label="Telegram"
+                          title="Telegram"
                         >
-                          <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-[var(--accent-gold)]/20 to-[var(--accent-gold)]/5 flex items-center justify-center group-hover:from-[var(--accent-gold)]/30 group-hover:to-[var(--accent-gold)]/10 transition-all duration-300">
-                            <TelegramIcon size={20} className="sm:w-6 sm:h-6 group-hover:opacity-80 transition-opacity duration-300" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-[var(--accent-gold)] transition-colors duration-300 uppercase tracking-wider truncate">
-                              Telegram
-                            </p>
-                            <p className="text-[10px] sm:text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 truncate">
-                              Britline JLR
-                            </p>
-                          </div>
-                          <svg className="w-4 h-4 sm:w-5 sm:h-5 text-zinc-400 dark:text-zinc-600 group-hover:text-[var(--accent-gold)] group-hover:translate-x-1 transition-all duration-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
+                          <TelegramIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
                         </a>
 
                         <a
-                          href="https://instagram.com/britlinejlr"
+                          href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg sm:rounded-xl border border-zinc-200/50 dark:border-zinc-800/50 bg-white/50 dark:bg-zinc-900/30 hover:bg-[var(--accent-gold)]/10 hover:border-[var(--accent-gold)]/30 transition-all duration-300 hover:shadow-lg"
+                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
                           aria-label="Instagram"
+                          title="Instagram"
                         >
-                          <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-[var(--accent-gold)]/20 to-[var(--accent-gold)]/5 flex items-center justify-center group-hover:from-[var(--accent-gold)]/30 group-hover:to-[var(--accent-gold)]/10 transition-all duration-300">
-                            <InstagramIcon size={20} className="sm:w-6 sm:h-6 group-hover:opacity-80 transition-opacity duration-300" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-[var(--accent-gold)] transition-colors duration-300 uppercase tracking-wider truncate">
-                              Instagram
-                            </p>
-                            <p className="text-[10px] sm:text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 truncate">
-                              Britline JLR
-                            </p>
-                          </div>
-                          <svg className="w-4 h-4 sm:w-5 sm:h-5 text-zinc-400 dark:text-zinc-600 group-hover:text-[var(--accent-gold)] group-hover:translate-x-1 transition-all duration-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
+                          <InstagramIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
                         </a>
 
                         <a
-                          href="https://wa.me/britlinejlr"
+                          href="https://wa.me/375445233777"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg sm:rounded-xl border border-zinc-200/50 dark:border-zinc-800/50 bg-white/50 dark:bg-zinc-900/30 hover:bg-[var(--accent-gold)]/10 hover:border-[var(--accent-gold)]/30 transition-all duration-300 hover:shadow-lg"
+                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
                           aria-label="WhatsApp"
+                          title="WhatsApp"
                         >
-                          <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-[var(--accent-gold)]/20 to-[var(--accent-gold)]/5 flex items-center justify-center group-hover:from-[var(--accent-gold)]/30 group-hover:to-[var(--accent-gold)]/10 transition-all duration-300">
-                            <WhatsAppIcon size={20} className="sm:w-6 sm:h-6 group-hover:opacity-80 transition-opacity duration-300" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 group-hover:text-[var(--accent-gold)] transition-colors duration-300 uppercase tracking-wider truncate">
-                              WhatsApp
-                            </p>
-                            <p className="text-[10px] sm:text-xs text-zinc-400 dark:text-zinc-500 mt-0.5 truncate">
-                              Britline JLR
-                            </p>
-                          </div>
-                          <svg className="w-4 h-4 sm:w-5 sm:h-5 text-zinc-400 dark:text-zinc-600 group-hover:text-[var(--accent-gold)] group-hover:translate-x-1 transition-all duration-300 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
+                          <WhatsAppIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
                         </a>
+
+                        <a
+                          href="tel:+375445233777"
+                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
+                          aria-label="Позвонить: +375 44 523-37-77"
+                          title="+375 44 523-37-77"
+                        >
+                          <PhoneIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
+                        </a>
+
+                        <span className="ml-1 text-sm sm:text-base font-medium text-zinc-700 dark:text-zinc-300">
+                          Минск · Колодищи
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1355,9 +1399,9 @@ export default function Home() {
       <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
         <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 sm:p-8 lg:p-12 xl:p-16 bg-white dark:bg-[var(--space-black)] shadow-lg lg:shadow-xl">
           <div className="max-w-4xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-4 lg:mb-6 text-zinc-900 dark:text-white">{t('retrofittingSpecialist')}</h2>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-4 lg:mb-6 text-zinc-900 dark:text-white">{homeCopy.formTitle}</h2>
             <p className="text-sm sm:text-base lg:text-lg xl:text-xl text-zinc-600 dark:text-zinc-400 mb-6 lg:mb-10">
-              {t('anyFactorySystem')}
+              {homeCopy.formDesc}
             </p>
             <form onSubmit={handleOfferSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
               <input
@@ -1408,9 +1452,9 @@ export default function Home() {
       <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
         <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 sm:p-8 lg:p-12 xl:p-16 bg-white dark:bg-[var(--space-black)] shadow-lg lg:shadow-xl">
           <div className="max-w-5xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-4 lg:mb-6 text-zinc-900 dark:text-white">{t('finalCTATitle')}</h2>
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-4 lg:mb-6 text-zinc-900 dark:text-white">{homeCopy.finalTitle}</h2>
             <p className="text-sm sm:text-base lg:text-lg xl:text-xl text-zinc-600 dark:text-zinc-400 mb-6 lg:mb-10">
-              {t('finalCTADesc')}
+              {homeCopy.finalDesc}
             </p>
             <form onSubmit={handleOfferSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
               <input
@@ -1463,7 +1507,7 @@ export default function Home() {
                         router.push('/contact');
                       } else {
                         // On mobile/tablet, open phone dialer
-                        window.location.href = 'tel:+447840000321';
+                        window.location.href = 'https://t.me/Britline_centr';
                       }
                     }
                   }}
@@ -1471,14 +1515,6 @@ export default function Home() {
                 >
                   {t('callUs')}
                 </button>
-                <a
-                  href="https://wa.me/447840000321"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-semibold min-h-[44px] sm:min-h-0 flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-[var(--accent-gold)] active:scale-95 transition-all"
-                >
-                  {t('whatsapp')}
-                </a>
               </div>
             </form>
           </div>

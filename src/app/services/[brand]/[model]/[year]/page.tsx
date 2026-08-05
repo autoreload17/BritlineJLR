@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import ServicesPageClient from '@/components/ServicesPageClient';
 import NoServicesFound from '@/components/NoServicesFound';
 import { getStorageData } from '@/lib/storage';

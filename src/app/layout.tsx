@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+
+export const dynamic = "force-dynamic";
 import Link from "next/link";
 import MobileMenu from "@/components/MobileMenu";
 import { LanguageProvider } from "@/contexts/LanguageContext";
@@ -11,9 +14,9 @@ import AnimatedFavicon from "@/components/AnimatedFavicon";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Britline JLR",
+  title: "Britline Centr",
   description:
-    "Britline JLR — премиальный сервис чип-тюнинга, ретрофитинга и ремонта для Land Rover и Jaguar. Специализируемся на установке заводских систем, активации скрытых функций, индивидуальном чип-тюнинге, оригинальных аксессуарах и профессиональном ремонте. Раскройте истинный потенциал вашего премиального автомобиля.",
+    "Britline Centr — специализированный сервис Jaguar Land Rover в Минске. Диагностика, программирование блоков, активация скрытых функций, retrofit, установка оригинальных опций и обслуживание JLR на уровне официального дилера.",
   metadataBase: new URL("https://www.britline-jlr.com"),
   icons: { 
     icon: [
@@ -32,11 +35,11 @@ export const metadata: Metadata = {
     canonical: "https://www.britline-jlr.com",
   },
   openGraph: {
-    title: "Britline JLR",
+    title: "Britline Centr",
     description:
-      "Britline JLR — премиальный сервис чип-тюнинга, ретрофитинга и ремонта для Land Rover и Jaguar. Специализируемся на установке заводских систем, активации скрытых функций, индивидуальном чип-тюнинге, оригинальных аксессуарах и профессиональном ремонте. Раскройте истинный потенциал вашего премиального автомобиля.",
+      "Britline Centr — специализированный сервис Jaguar Land Rover в Минске. Диагностика, программирование блоков, активация скрытых функций, retrofit, установка оригинальных опций и обслуживание JLR на уровне официального дилера.",
     url: "https://www.britline-jlr.com",
-    siteName: "Britline JLR",
+    siteName: "Britline Centr",
     locale: "ru_RU",
     type: "website",
     images: [
@@ -44,15 +47,15 @@ export const metadata: Metadata = {
         url: "https://www.britline-jlr.com/logos/land-rover.png",
         width: 1200,
         height: 630,
-        alt: "Britline JLR",
+        alt: "Britline Centr",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Britline JLR",
+    title: "Britline Centr",
     description:
-      "Britline JLR — премиальный сервис чип-тюнинга, ретрофитинга и ремонта для Land Rover и Jaguar. Специализируемся на установке заводских систем, активации скрытых функций, индивидуальном чип-тюнинге, оригинальных аксессуарах и профессиональном ремонте.",
+      "Britline Centr — специализированный сервис Jaguar Land Rover в Минске. Диагностика, программирование блоков, retrofit и обслуживание JLR.",
     images: ["https://www.britline-jlr.com/logos/land-rover.png"],
   },
   robots: {
@@ -80,22 +83,16 @@ export default function RootLayout({
         <LanguageProvider>
           <header className="sticky top-0 z-50 glass">
             <nav className="container-padded mx-auto flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4 md:px-6 lg:px-8">
-              <div className="shrink-0 flex flex-col items-center logo-wrapper">
-                <Logo />
-                {/* Зеленая декоративная полоска с свечением - адаптирована под ширину логотипа */}
-                <div 
-                  className="mt-1 mx-auto flex-shrink-0 logo-stripe"
-                  style={{
-                    width: '100%',
-                    height: 'clamp(2px, 0.6vw, 3px)',
-                    background: 'linear-gradient(to right, rgba(0, 66, 37, 0.2) 0%, rgba(0, 66, 37, 0.7) 15%, #004225 35%, #004225 65%, rgba(0, 66, 37, 0.7) 85%, rgba(0, 66, 37, 0.2) 100%)',
-                    borderRadius: '2px',
-                    boxShadow: '0 0 15px rgba(0, 66, 37, 0.9), 0 0 8px rgba(0, 66, 37, 0.5)',
-                    display: 'block',
-                    position: 'relative',
-                    zIndex: 1,
-                  }}
-                />
+              <div className="header-brand-group shrink-0">
+                <div className="flex flex-col items-center logo-wrapper">
+                  <Logo />
+                  <div className="mt-1 mx-auto flex-shrink-0 logo-stripe" />
+                </div>
+                <div className="header-brand-logos" aria-label="JLR, Jaguar and Land Rover">
+                  <Image src="/logos/jlr-modern.svg" alt="JLR" width={36} height={32} className="header-jlr-logo" priority />
+                  <Image src="/logos/jaguar.png" alt="Jaguar" width={62} height={62} className="header-jaguar-logo" priority />
+                  <Image src="/logos/land-rover.png" alt="Land Rover" width={48} height={48} className="header-land-rover-logo" priority />
+                </div>
               </div>
               
               {/* Desktop Navigation - показывается на lg и выше (1024px+) */}
@@ -108,7 +105,7 @@ export default function RootLayout({
                 <LanguageSwitcher />
                 <div className="flex items-center gap-1 lg:gap-1.5 xl:gap-2">
                   <a
-                    href="https://t.me/lr_chip"
+                    href="https://t.me/Britline_centr"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:opacity-80 transition-opacity"
@@ -117,7 +114,7 @@ export default function RootLayout({
                     <TelegramIcon size={16} className="lg:w-[18px] lg:h-[18px]" />
                   </a>
                   <a
-                    href="https://instagram.com/ir_chip"
+                    href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:opacity-80 transition-opacity"
@@ -126,7 +123,7 @@ export default function RootLayout({
                     <InstagramIcon size={16} className="lg:w-[18px] lg:h-[18px]" />
                   </a>
                   <a
-                    href="https://wa.me/447840000321"
+                    href="https://wa.me/375445233777"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:opacity-80 transition-opacity"
@@ -137,8 +134,7 @@ export default function RootLayout({
                 </div>
                 {/* Телефоны - показываются только на xl и выше (1280px+) */}
                 <div className="hidden xl:flex items-center gap-2 2xl:gap-3 text-xs xl:text-sm font-medium">
-                  <a href="tel:+447840000321" className="hover:opacity-80 transition-opacity whitespace-nowrap">0784 0000 321</a>
-                  <a href="tel:+441622801501" className="hover:opacity-80 transition-opacity whitespace-nowrap">01622 801 501</a>
+                  <Link href="/contact" className="hover:opacity-80 transition-opacity whitespace-nowrap">Минск · Колодищи</Link>
                 </div>
               </div>
               

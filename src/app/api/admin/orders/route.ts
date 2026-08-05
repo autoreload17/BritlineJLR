@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getStorageData, saveStorageData } from "@/lib/storage";
 import { sendTelegramNotification, formatOrderMessage } from "@/lib/telegram";

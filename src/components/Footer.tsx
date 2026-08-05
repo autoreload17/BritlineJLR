@@ -4,7 +4,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "./SocialIcons";
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isRu = language === 'ru';
   
   return (
     <footer className="border-t border-[var(--border-color)] bg-white dark:bg-[var(--space-black)]">
@@ -32,32 +33,30 @@ export default function Footer() {
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold mb-4 text-sm">{t('contactsInUK')}</h3>
+            <h3 className="font-semibold mb-4 text-sm">{isRu ? 'АДРЕС' : 'ADDRESS'}</h3>
             <ul className="space-y-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-              <li>Unit 29 Integra:ME</li>
-              <li>Parkwood Industrial Estate</li>
-              <li>Bircholt Road, Maidstone</li>
-              <li>ME15 9GQ</li>
-              <li><a href="tel:+447840000321" className="hover:text-[var(--accent-gold)]">+44 784 0000 321</a></li>
+              <li>Колодищанский сельсовет, 40/4</li>
+              <li>Минск, Беларусь</li>
+              <li>{isRu ? 'Специализированный сервис Jaguar Land Rover' : 'Dedicated Jaguar Land Rover service'}</li>
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold mb-4 text-sm">{t('contactsInUkraine')}</h3>
+            <h3 className="font-semibold mb-4 text-sm">{isRu ? 'СВЯЗЬ' : 'CONTACT'}</h3>
             <ul className="space-y-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-              <li>Kraynya st. 1</li>
-              <li>Kyiv, 02217</li>
-              <li><a href="tel:+380670000321" className="hover:text-[var(--accent-gold)]">+38 067 0000 321</a></li>
+              <li><a href="https://t.me/Britline_centr" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent-gold)]">Telegram</a></li>
+              <li><a href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent-gold)]">Instagram</a></li>
+              <li><a href="/contact" className="hover:text-[var(--accent-gold)]">{isRu ? 'Форма заявки' : 'Request form'}</a></li>
             </ul>
           </div>
         </div>
         <div className="border-t border-[var(--border-color)] pt-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-              <a href="mailto:lr.chip.com.ua@gmail.com" className="hover:text-[var(--accent-gold)]">lr.chip.com.ua@gmail.com</a>
+              <a href="mailto:hello@britline-jlr.com" className="hover:text-[var(--accent-gold)]">hello@britline-jlr.com</a>
             </div>
             <div className="flex items-center gap-4">
               <a
-                href="https://t.me/lr_chip"
+                href="https://t.me/Britline_centr"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -66,7 +65,7 @@ export default function Footer() {
                 <TelegramIcon size={24} />
               </a>
               <a
-                href="https://instagram.com/ir_chip"
+                href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -75,7 +74,7 @@ export default function Footer() {
                 <InstagramIcon size={24} />
               </a>
               <a
-                href="https://wa.me/447840000321"
+                href="https://t.me/Britline_centr"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"
@@ -85,7 +84,7 @@ export default function Footer() {
               </a>
             </div>
             <div className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-              <Link href="/" className="font-semibold">Britline JLR</Link>
+              <Link href="/" className="font-semibold">Britline Centr</Link>
             </div>
             <div className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
               © {t('allRightsReserved')}

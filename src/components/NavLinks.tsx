@@ -31,16 +31,9 @@ export default function NavLinks() {
       >
         {t('carProjects')}
       </Link>
-      <Link 
-        href="/contact" 
-        className="font-medium hover:opacity-80 transition-opacity whitespace-nowrap px-1.5 lg:px-2 py-1.5 lg:py-2 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
-      >
-        {t('contacts')}
-      </Link>
     </>
   );
 }
-
 
 
 
