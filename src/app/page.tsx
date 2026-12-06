@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { TelegramIcon, InstagramIcon, WhatsAppIcon, PhoneIcon } from "@/components/SocialIcons";
 import BrandLogos from "@/components/BrandLogos";
@@ -319,7 +318,6 @@ function OurWorksSection() {
 
 export default function Home() {
   const { t, language } = useLanguage();
-  const router = useRouter();
   const [offerOpen, setOfferOpen] = useState(false);
   const [cookieAccepted, setCookieAccepted] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -430,8 +428,6 @@ export default function Home() {
     connect: isRu ? 'Связаться с нами' : 'Connect with us',
     formTitle: isRu ? 'Нужна консультация по Jaguar Land Rover?' : 'Need a Jaguar Land Rover consultation?',
     formDesc: isRu ? 'Оставьте контакт и VIN — мы проверим комплектацию, подберем решение и согласуем удобное время визита.' : 'Leave your contact and VIN — we will check the specification, suggest the right solution and agree a convenient visit time.',
-    finalTitle: isRu ? 'Сервис JLR без лишнего шума' : 'JLR service without unnecessary noise',
-    finalDesc: isRu ? 'Спокойный профессиональный подход: сначала диагностика и понятное объяснение, затем работа и проверка результата.' : 'A calm professional approach: diagnostics and a clear explanation first, then the work and final checks.',
   };
 
   const handleOfferSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -444,8 +440,6 @@ export default function Home() {
         customerName: formData.name,
         vehicleVIN: String(fields.get("vin") ?? ""),
         contact: formData.contact,
-        vehicleModel: String(fields.get("vehicleModel") ?? ""),
-        comment: String(fields.get("comment") ?? ""),
         items: [],
         total: "£0",
         vehicle: {
@@ -833,83 +827,6 @@ export default function Home() {
 
       {/* BRAND LOGOS - Premium 3D Display */}
       <BrandLogos />
-
-      {/* FINAL CTA */}
-      <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
-        <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 sm:p-8 lg:p-12 xl:p-16 bg-white dark:bg-[var(--space-black)] shadow-lg lg:shadow-xl">
-          <div className="max-w-5xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-4 lg:mb-6 text-zinc-900 dark:text-white">{homeCopy.finalTitle}</h2>
-            <p className="text-sm sm:text-base lg:text-lg xl:text-xl text-zinc-600 dark:text-zinc-400 mb-6 lg:mb-10">
-              {homeCopy.finalDesc}
-            </p>
-            <form onSubmit={handleOfferSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
-              <input
-                type="hidden"
-                name="honeypot"
-                value=""
-              />
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors"
-                placeholder={t('name')}
-                required
-              />
-              <input
-                type="text"
-                value={formData.contact}
-                onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors"
-                placeholder={t('phone')}
-                required
-              />
-              <input
-                type="text"
-                name="vehicleModel"
-                maxLength={160}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors md:col-span-2"
-                placeholder={t('vehicleModel')}
-              />
-              <textarea
-                name="comment"
-                maxLength={1000}
-                className="h-32 lg:h-40 xl:h-44 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 py-3 lg:py-4 xl:py-5 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[120px] lg:min-h-[160px] xl:min-h-[180px] focus:border-[var(--accent-gold)] focus:outline-none resize-none transition-colors md:col-span-2"
-                placeholder={t('comment')}
-                rows={4}
-              />
-              <div className="flex flex-col sm:flex-row gap-3 lg:gap-4 md:col-span-2">
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="flex-1 h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg bg-[var(--accent-gold)] text-white text-base lg:text-lg xl:text-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] sm:min-h-0 shadow-lg hover:shadow-xl hover:bg-[var(--accent-gold)]/90 active:scale-95 transition-all"
-                >
-                  {submitting ? t('submitting') : t('submitRequest')}
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    // Check if device is desktop using matchMedia (more reliable)
-                    if (typeof window !== 'undefined') {
-                      const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
-                      if (isDesktop) {
-                        router.push('/contact');
-                      } else {
-                        // On mobile/tablet, open phone dialer
-                        window.location.href = 'https://t.me/Britline_centr';
-                      }
-                    }
-                  }}
-                  className="flex-1 h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-semibold min-h-[44px] sm:min-h-0 flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:border-[var(--accent-gold)] active:scale-95 transition-all"
-                >
-                  {t('callUs')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </section>
 
       {/* OFFER MODAL */}
       {offerOpen && (
