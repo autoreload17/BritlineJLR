@@ -129,24 +129,15 @@ body {
 }
 
 .logo-container {
-  position: relative;
   display: block;
   flex: none;
   width: clamp(8rem, 12vw, 9.5rem);
-  aspect-ratio: 240 / 53;
-  overflow: hidden;
 }
 
 .logo-image {
-  position: absolute;
-  /* Show the 240×53 wordmark at (53, 42) from the original 340×110 image. */
-  width: calc(340 * 100% / 240);
-  max-width: none;
+  display: block;
+  width: 100%;
   height: auto;
-  left: calc(-53 * 100% / 240);
-  top: calc(-42 * 100% / 53);
-  filter: brightness(1.02);
-  mix-blend-mode: multiply;
 }
 
 .wheel-wrapper {
@@ -295,8 +286,7 @@ body {
 
 @media (prefers-color-scheme: dark) {
   .logo-image {
-    filter: brightness(1.02) grayscale(1) invert(1);
-    mix-blend-mode: screen;
+    filter: brightness(0) invert(0.94);
   }
 
   .header-jlr-logo {
