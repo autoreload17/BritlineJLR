@@ -29,12 +29,9 @@ async function getServices() {
 }
 
 // Function to clean up duplicate entries with empty model/year keys
-async function cleanupDuplicates(services: any): Promise<{ cleaned: boolean; saved: boolean }> {
-  let cleaned = false;
-  let saved = false;
-  
+function cleanupDuplicates(services: any) {
   if (!services || typeof services !== 'object') {
-    return { cleaned: false, saved: false };
+    return;
   }
   
   for (const brand in services) {
@@ -76,16 +73,13 @@ async function cleanupDuplicates(services: any): Promise<{ cleaned: boolean; sav
                     // Merge descriptionEn and descriptionRu from duplicate
                     if (!normalService.descriptionEn && duplicateService.descriptionEn) {
                       normalService.descriptionEn = duplicateService.descriptionEn;
-                      cleaned = true;
                     }
                     if (!normalService.descriptionRu && duplicateService.descriptionRu) {
                       normalService.descriptionRu = duplicateService.descriptionRu;
-                      cleaned = true;
                     }
                     
                     // Remove duplicate from empty key array
                     emptyKeyArray.splice(i, 1);
-                    cleaned = true;
                     break; // Found and merged, move to next duplicate
                   }
                 }
@@ -96,49 +90,26 @@ async function cleanupDuplicates(services: any): Promise<{ cleaned: boolean; sav
           // If array is now empty, clean up structure
           if (emptyKeyArray.length === 0) {
             delete emptyModelData[year][category];
-            cleaned = true;
           }
         }
         
         // If year has no categories, remove it
         if (Object.keys(emptyModelData[year]).length === 0) {
           delete emptyModelData[year];
-          cleaned = true;
         }
       }
       
       // If empty model has no years, remove it
       if (Object.keys(emptyModelData).length === 0) {
         delete services[brand][emptyModelKey];
-        cleaned = true;
       }
     }
   }
-  
-  // If we cleaned anything, save the cleaned data
-  if (cleaned) {
-    try {
-      // Save synchronously to ensure data is persisted before returning
-      await saveStorageData(STORAGE_KEY, FALLBACK_PATH, services);
-      saved = true;
-    } catch (err) {
-      console.error("[GET] Error saving cleaned data:", err);
-    }
-  }
-  
-  return { cleaned, saved };
 }
 
 export async function GET() {
-  let services = await getServices();
-  
-  // Clean up duplicates before returning
-  const { cleaned } = await cleanupDuplicates(services);
-  if (cleaned) {
-    // Reload services after cleanup to ensure we return the cleaned data
-    services = await getServices();
-  }
-  
+  const services = await getServices();
+  cleanupDuplicates(services);
   return NextResponse.json(services);
 }
 

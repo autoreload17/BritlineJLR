@@ -6,6 +6,10 @@ import { sendTelegramNotification, formatOrderMessage } from "@/lib/telegram";
 const STORAGE_KEY = "orders";
 const FALLBACK_PATH = "src/data/orders.json";
 
+function limitText(value: unknown, maxLength: number) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
 async function getOrders() {
   try {
     const data = await getStorageData(STORAGE_KEY, FALLBACK_PATH);
@@ -20,23 +24,50 @@ async function getOrders() {
 
 export async function GET() {
   const orders = await getOrders();
-  return NextResponse.json(orders);
+  return NextResponse.json(orders, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {
+  if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
+    return NextResponse.json({ error: "JSON body required" }, { status: 415 });
+  }
+
+  const order = await request.json().catch(() => null);
+  const customerName = limitText(order?.customerName, 120);
+  const contact = limitText(order?.contact, 160);
+  if (!customerName || !contact || !Array.isArray(order?.items)) {
+    return NextResponse.json({ error: "Name, contact and items are required" }, { status: 400 });
+  }
+
   try {
-    const order = await request.json();
-    console.log("[POST /api/admin/orders] Creating order...");
-    console.log("[POST /api/admin/orders] Environment:", {
-      NETLIFY: process.env.NETLIFY,
-      AWS_LAMBDA: process.env.AWS_LAMBDA_FUNCTION_NAME
-    });
-    
     const orders = await getOrders();
-    
+    const items = order.items.map((item: Record<string, unknown> | null) => {
+      const image = limitText(item?.image, 600);
+      return {
+        id: limitText(item?.id, 400),
+        title: limitText(item?.title, 250),
+        price: limitText(item?.price, 60),
+        brand: limitText(item?.brand, 80),
+        model: limitText(item?.model, 120),
+        year: limitText(item?.year, 40),
+        image: /^\/(?![\/\\])/.test(image) ? image : "",
+      };
+    });
     const newOrder = {
-      ...order,
-      id: `order-${Date.now()}`,
+      customerName,
+      contact,
+      vehicleVIN: limitText(order.vehicleVIN, 40),
+      vehicleModel: limitText(order.vehicleModel, 160),
+      comment: limitText(order.comment, 1000),
+      vehicle: {
+        brand: limitText(order.vehicle?.brand, 80),
+        model: limitText(order.vehicle?.model, 120),
+        year: limitText(order.vehicle?.year, 40),
+      },
+      items,
+      total: limitText(order.total, 60),
+      type: items.length === 0 ? "general-inquiry" : undefined,
+      id: `order-${crypto.randomUUID()}`,
       status: "pending",
       createdAt: new Date().toISOString(),
     };
@@ -50,8 +81,9 @@ export async function POST(request: Request) {
     // Send Telegram notification
     try {
       const message = formatOrderMessage(newOrder);
-      await sendTelegramNotification(message);
-      console.log("[POST /api/admin/orders] ✅ Telegram notification sent");
+      if (await sendTelegramNotification(message)) {
+        console.log("[POST /api/admin/orders] Telegram notification sent");
+      }
     } catch (error) {
       console.error("[POST /api/admin/orders] ⚠️ Failed to send Telegram notification:", error);
       // Don't fail the request if Telegram fails
@@ -60,11 +92,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, orderId: newOrder.id });
   } catch (error) {
     console.error("[POST /api/admin/orders] ❌ Error:", error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ 
-      error: "Failed to save order",
-      message: errorMessage
-    }, { status: 500 });
+    return NextResponse.json({ error: "Failed to save order" }, { status: 500 });
   }
 }
 

@@ -4,7 +4,7 @@
  */
 
 import { readFile, writeFile } from "fs/promises";
-import { join } from "path";
+import { basename, join } from "path";
 
 // Check if we're on Netlify
 // On Netlify, the file system is read-only, so we MUST use Blobs
@@ -189,7 +189,7 @@ export async function getStorageData(key: string, fallbackPath: string): Promise
   // Fallback to file system (local development only)
   if (!process.env.NETLIFY || process.env.NETLIFY_DEV) {
     try {
-      const filePath = join(process.cwd(), fallbackPath);
+      const filePath = join(process.cwd(), "src/data", basename(fallbackPath));
       const data = await readFile(filePath, "utf-8");
       console.log(`[getStorageData] Loaded from file system: ${filePath}`);
       return JSON.parse(data);
@@ -346,7 +346,7 @@ export async function saveStorageData(key: string, fallbackPath: string, data: a
   // Only use file system for local development
   if (process.env.NETLIFY_DEV || !process.env.NETLIFY) {
     try {
-      const filePath = join(process.cwd(), fallbackPath);
+      const filePath = join(process.cwd(), "src/data", basename(fallbackPath));
       await writeFile(filePath, JSON.stringify(data, null, 2), "utf-8");
       console.log(`[saveStorageData] ✅ Saved to file system: ${filePath}`);
     } catch (error) {

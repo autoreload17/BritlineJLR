@@ -10,6 +10,8 @@ type Order = {
   id: string;
   customerName: string;
   vehicleVIN: string;
+  vehicleModel?: string;
+  comment?: string;
   contact: string;
   items: Array<{ title: string; price: string; brand: string; model: string; year: string; image?: string }>;
   total: string;
@@ -322,7 +324,7 @@ export default function OrdersAdminPage() {
                 <div>
                   <div className="font-medium mb-2 text-base sm:text-base">{t('vehicleModel')}</div>
                   {order.type === "general-inquiry" ? (
-                    <div className="text-zinc-400">{t('generalInquiry')}</div>
+                    <div className="text-zinc-400">{order.vehicleModel || t('generalInquiry')}</div>
                   ) : (
                     <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
                       {(() => {
@@ -357,6 +359,9 @@ export default function OrdersAdminPage() {
                   )}
                 </div>
               </div>
+              {order.comment && (
+                <p className="mb-4 whitespace-pre-wrap break-words text-sm"><strong>{t('comment')}:</strong> {order.comment}</p>
+              )}
               {order.items && order.items.length > 0 ? (
                 <div className="border-t border-[var(--border-color)] pt-4">
                   <div className="font-medium mb-3 text-base sm:text-base">{t('items')}</div>

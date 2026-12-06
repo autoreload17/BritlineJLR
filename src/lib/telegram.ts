@@ -8,6 +8,10 @@ interface TelegramMessage {
   parse_mode?: 'HTML' | 'Markdown';
 }
 
+function escapeHtml(value: unknown) {
+  return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export async function sendTelegramNotification(message: string): Promise<boolean> {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
@@ -52,9 +56,9 @@ export function formatOrderMessage(order: any): string {
   const itemsList = items.length > 0
     ? items
         .map((item: any, index: number) => {
-          const title = item.title || 'Service';
-          const price = item.price || 0;
-          return `${index + 1}. ${title}\n   💷 £${price}`;
+          const title = escapeHtml(item.title || 'Service');
+          const price = escapeHtml(item.price || '£0');
+          return `${index + 1}. ${title}\n   💷 ${price}`;
         })
         .join('\n\n')
     : 'Нет услуг';
@@ -62,7 +66,7 @@ export function formatOrderMessage(order: any): string {
   const vehicle = order.vehicle || {};
   const vehicleInfo = vehicle.brand && vehicle.model && vehicle.year
     ? `${vehicle.brand} ${vehicle.model} (${vehicle.year})`
-    : 'Не указано';
+    : order.vehicleModel || 'Не указано';
 
   const orderId = order.id ? order.id.replace('order-', '') : 'N/A';
   const date = new Date(order.createdAt || Date.now()).toLocaleString('ru-RU', {
@@ -79,17 +83,17 @@ export function formatOrderMessage(order: any): string {
 📅 ${date}
 
 👤 <b>Клиент:</b>
-   Имя: ${order.customerName || 'Не указано'}
-   Контакт: ${order.contact || 'Не указано'}
-   VIN: ${order.vehicleVIN || 'Не указано'}
+   Имя: ${escapeHtml(order.customerName || 'Не указано')}
+   Контакт: ${escapeHtml(order.contact || 'Не указано')}
+   VIN: ${escapeHtml(order.vehicleVIN || 'Не указано')}
 
 🚗 <b>Автомобиль:</b>
-   ${vehicleInfo}
+   ${escapeHtml(vehicleInfo)}${order.comment ? `\n💬 ${escapeHtml(order.comment)}` : ''}
 
 📦 <b>Услуги (${items.length}):</b>
 ${itemsList}
 
-💰 <b>Итого: £${order.total || 0}</b>
+💰 <b>Итого: ${escapeHtml(order.total || '£0')}</b>
 
 📊 Статус: ${order.status || 'pending'}`.trim();
 }

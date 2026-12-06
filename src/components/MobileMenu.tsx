@@ -179,7 +179,7 @@ export default function MobileMenu() {
                       <InstagramIcon size={24} />
                     </a>
                     <a
-                      href="https://t.me/Britline_centr"
+                      href="https://wa.me/375445233777"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:opacity-80 transition-opacity"

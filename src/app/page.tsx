@@ -983,26 +983,18 @@ export default function Home() {
     finalDesc: isRu ? 'Спокойный профессиональный подход: сначала диагностика и понятное объяснение, затем работа и проверка результата.' : 'A calm professional approach: diagnostics and a clear explanation first, then the work and final checks.',
   };
 
-  const handleOfferSubmit = async (e: React.FormEvent) => {
+  const handleOfferSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    
-    // On desktop (width >= 1024px), redirect to contact page
-    if (typeof window !== 'undefined') {
-      const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
-      if (isDesktop) {
-        router.push('/contact');
-        return;
-      }
-    }
-    
-    // On mobile/tablet, submit the form as usual
+    const fields = new FormData(e.currentTarget);
     setSubmitting(true);
 
     try {
       const orderData = {
         customerName: formData.name,
-        vehicleVIN: formData.vin,
+        vehicleVIN: String(fields.get("vin") ?? ""),
         contact: formData.contact,
+        vehicleModel: String(fields.get("vehicleModel") ?? ""),
+        comment: String(fields.get("comment") ?? ""),
         items: [],
         total: "£0",
         vehicle: {
@@ -1419,6 +1411,7 @@ export default function Home() {
               />
               <input
                 type="text"
+                name="vin"
                 value={formData.vin}
                 onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
                 className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors"
@@ -1480,10 +1473,14 @@ export default function Home() {
               />
               <input
                 type="text"
+                name="vehicleModel"
+                maxLength={160}
                 className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors md:col-span-2"
                 placeholder={t('vehicleModel')}
               />
               <textarea
+                name="comment"
+                maxLength={1000}
                 className="h-32 lg:h-40 xl:h-44 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 py-3 lg:py-4 xl:py-5 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[120px] lg:min-h-[160px] xl:min-h-[180px] focus:border-[var(--accent-gold)] focus:outline-none resize-none transition-colors md:col-span-2"
                 placeholder={t('comment')}
                 rows={4}
@@ -1539,6 +1536,7 @@ export default function Home() {
               />
               <input
                 type="text"
+                name="vin"
                 value={formData.vin}
                 onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
                 className="h-12 sm:h-12 rounded-lg border-2 border-[var(--border-color)] px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
