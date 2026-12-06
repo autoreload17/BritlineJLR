@@ -436,7 +436,7 @@ export default function Home() {
     contactTitle: isRu ? 'Контакты' : 'Contacts',
     addressLabel: isRu ? 'Адрес' : 'Address',
     address: isRu ? 'Колодищанский сельсовет, 40/4\nМинск, Беларусь' : 'Kolodishchansky selsovet, 40/4\nMinsk, Belarus',
-    formTitle: isRu ? 'Запрос консультации' : 'Request a consultation',
+    formTitle: isRu ? 'Оставить заявку' : 'Request a consultation',
     formDesc: isRu ? 'Оставьте контакт и VIN. Мы уточним комплектацию и согласуем время визита.' : 'Leave your contact and VIN so we can check your vehicle specification and arrange your visit.',
     inquiryContact: isRu ? 'Телефон, email или ник в соцсети' : 'Phone, email or social media username',
     inquiryContactExample: isRu ? 'Например, Telegram @username' : 'For example, Telegram @username',
@@ -444,7 +444,7 @@ export default function Home() {
     inquiryReasonPrompt: isRu ? 'Выберите причину' : 'Select a reason',
     inquiryDescription: isRu ? 'Краткое описание' : 'Brief description',
     inquiryDescriptionPrompt: isRu ? 'Опишите, что нужно сделать или что беспокоит' : 'Describe the work you need or the issue you noticed',
-    inquirySubmit: isRu ? 'Отправить запрос' : 'Send request',
+    inquirySubmit: isRu ? 'Отправить' : 'Send request',
   };
 
   const handleOfferSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
