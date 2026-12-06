@@ -3,8 +3,18 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import Link from "next/link";
 import Image from "next/image";
 
+const sectionHeading = "scroll-mt-20 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-4xl";
+const sectionCopy = "max-w-prose text-base leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-lg";
+const sketchFrame = "relative overflow-hidden rounded-2xl border border-[var(--border-color)] bg-zinc-100";
+const wideSketchSizes = "(min-width: 1280px) 672px, (min-width: 768px) 55vw, 90vw";
+const detailSketchSizes = "(min-width: 1280px) 336px, (min-width: 768px) 28vw, 45vw";
+const valueCard = "rounded-2xl border border-[var(--border-color)] bg-white p-5 dark:bg-zinc-900/40 sm:p-6";
+const valueIcon = "mb-4 flex size-10 items-center justify-center rounded-full bg-[var(--accent-gold)]/10 dark:bg-emerald-400/10";
+const valueCopy = "text-base leading-relaxed text-zinc-700 dark:text-zinc-300";
+
 export default function AboutPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isRu = language === "ru";
   
   return (
     <div>
@@ -32,138 +42,159 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Mission Section */}
-      <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-          <div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold mb-6 lg:mb-8 text-zinc-900 dark:text-white">
-              {t('aboutUsMission')}
+      <section
+        aria-labelledby="about-mission"
+        className="container-padded mx-auto grid max-w-7xl items-center gap-6 py-12 sm:py-16 md:grid-cols-[4fr_6fr] md:gap-10 lg:gap-16 lg:py-20"
+      >
+        <div>
+          <h2 id="about-mission" className={`${sectionHeading} mb-4`}>
+            {t('aboutUsMission')}
+          </h2>
+          <p className={sectionCopy}>{t('aboutUsMissionText')}</p>
+        </div>
+        <figure className={`${sketchFrame} aspect-[16/9]`}>
+          <Image
+            src="/about/jaguar-f-pace-front-sketch.webp"
+            alt={isRu ? "Эскиз Jaguar F‑PACE, вид спереди сбоку" : "Jaguar F‑PACE front three-quarter design sketch"}
+            fill
+            className="object-cover object-[center_54%]"
+            sizes={wideSketchSizes}
+          />
+        </figure>
+      </section>
+
+      <section aria-labelledby="about-expertise" className="border-y border-[var(--border-color)] bg-white dark:bg-zinc-900/40">
+        <div className="container-padded mx-auto grid max-w-7xl items-center gap-6 py-12 sm:py-16 md:grid-cols-[6fr_4fr] md:gap-10 lg:gap-16 lg:py-20">
+          <div className="md:col-start-2 md:row-start-1">
+            <h2 id="about-expertise" className={`${sectionHeading} mb-4`}>
+              {t('aboutUsExpertise')}
             </h2>
-            <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              {t('aboutUsMissionText')}
-            </p>
+            <p className={sectionCopy}>{t('aboutUsExpertiseText')}</p>
           </div>
-          <div className="relative min-h-[360px] sm:min-h-[440px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
-            <Image src="/about/range-rover-front-detail.jpeg" alt="Range Rover Sport front lighting detail" fill className="object-cover transition-transform duration-700 hover:scale-[1.03]" sizes="(max-width: 1024px) 100vw, 50vw" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-          </div>
-        </div>
-      </section>
-
-      {/* Expertise Section */}
-      <section className="bg-zinc-50 dark:bg-zinc-900/30 py-12 sm:py-16 lg:py-20">
-        <div className="container-padded mx-auto max-w-7xl px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 order-2 lg:order-1">
-              <div className="relative min-h-[300px] sm:min-h-[420px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
-                <Image src="/about/range-rover-stage.jpeg" alt="Range Rover Sport presentation stage" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
-              </div>
-              <div className="flex flex-col gap-3 sm:gap-4">
-                <div className="relative min-h-[144px] sm:min-h-[202px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
-                  <Image src="/about/range-rover-studio.jpeg" alt="Range Rover Sport studio presentation" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
-                </div>
-                <div className="relative min-h-[144px] sm:min-h-[202px] overflow-hidden rounded-2xl lg:rounded-3xl border border-[var(--border-color)] shadow-lg">
-                  <Image src="/about/land-rover-driver.jpeg" alt="Land Rover performance driver" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
-                </div>
-              </div>
-            </div>
-            <div className="order-1 lg:order-2">
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold mb-6 lg:mb-8 text-zinc-900 dark:text-white">
-                {t('aboutUsExpertise')}
-              </h2>
-              <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                {t('aboutUsExpertiseText')}
-              </p>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:col-start-1 md:row-start-1">
+            <figure className={`${sketchFrame} aspect-[3/5]`}>
+              <Image
+                src="/about/jaguar-f-pace-interior-study-sketch.webp"
+                alt={isRu ? "Дизайнерские эскизы приборной панели и двери Jaguar F‑PACE" : "Jaguar F‑PACE dashboard and door design studies"}
+                fill
+                className="object-cover"
+                sizes={detailSketchSizes}
+              />
+            </figure>
+            <div className="grid grid-rows-2 gap-2.5 sm:gap-4">
+              <figure className={sketchFrame}>
+                <Image
+                  src="/about/jaguar-f-pace-cabin-profile-sketch.webp"
+                  alt={isRu ? "Эскиз салона Jaguar F‑PACE с красной отделкой, вид сбоку" : "Side-view sketch of the Jaguar F‑PACE cabin with red trim"}
+                  fill
+                  className="object-cover object-[center_70%]"
+                  sizes={detailSketchSizes}
+                />
+              </figure>
+              <figure className={sketchFrame}>
+                <Image
+                  src="/about/jaguar-f-pace-console-sketch.webp"
+                  alt={isRu ? "Эскиз центральной консоли Jaguar F‑PACE" : "Jaguar F‑PACE center console design sketch"}
+                  fill
+                  className="object-cover object-[center_57%]"
+                  sizes={detailSketchSizes}
+                />
+              </figure>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Values Section */}
-      <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold mb-8 lg:mb-12 text-zinc-900 dark:text-white">
+      <section aria-labelledby="about-values" className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20">
+        <h2 id="about-values" className={`${sectionHeading} mb-6 sm:mb-8`}>
           {t('aboutUsValues')}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {/* Quality */}
-          <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-[var(--accent-gold)]/10 flex items-center justify-center mb-4 lg:mb-6">
-              <svg className="w-6 h-6 lg:w-8 lg:h-8 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className={valueCard}>
+            <div className={valueIcon}>
+              <svg aria-hidden="true" className="size-5 text-[var(--accent-gold)] dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
               </svg>
             </div>
-            <h3 className="text-lg lg:text-xl xl:text-2xl font-semibold mb-3 lg:mb-4 text-zinc-900 dark:text-white">
+            <h3 className="mb-2 text-lg font-semibold lg:text-xl">
               {t('aboutUsQuality')}
             </h3>
-            <p className="text-sm lg:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className={valueCopy}>
               {t('aboutUsQualityText')}
             </p>
           </div>
 
           {/* Reliability */}
-          <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-[var(--accent-gold)]/10 flex items-center justify-center mb-4 lg:mb-6">
-              <svg className="w-6 h-6 lg:w-8 lg:h-8 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className={valueCard}>
+            <div className={valueIcon}>
+              <svg aria-hidden="true" className="size-5 text-[var(--accent-gold)] dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
             </div>
-            <h3 className="text-lg lg:text-xl xl:text-2xl font-semibold mb-3 lg:mb-4 text-zinc-900 dark:text-white">
+            <h3 className="mb-2 text-lg font-semibold lg:text-xl">
               {t('aboutUsReliability')}
             </h3>
-            <p className="text-sm lg:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className={valueCopy}>
               {t('aboutUsReliabilityText')}
             </p>
           </div>
 
           {/* Trust */}
-          <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-[var(--accent-gold)]/10 flex items-center justify-center mb-4 lg:mb-6">
-              <svg className="w-6 h-6 lg:w-8 lg:h-8 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className={valueCard}>
+            <div className={valueIcon}>
+              <svg aria-hidden="true" className="size-5 text-[var(--accent-gold)] dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             </div>
-            <h3 className="text-lg lg:text-xl xl:text-2xl font-semibold mb-3 lg:mb-4 text-zinc-900 dark:text-white">
+            <h3 className="mb-2 text-lg font-semibold lg:text-xl">
               {t('aboutUsTrust')}
             </h3>
-            <p className="text-sm lg:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className={valueCopy}>
               {t('aboutUsTrustText')}
             </p>
           </div>
 
           {/* Experience */}
-          <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
-            <div className="w-12 h-12 lg:w-16 lg:h-16 rounded-full bg-[var(--accent-gold)]/10 flex items-center justify-center mb-4 lg:mb-6">
-              <svg className="w-6 h-6 lg:w-8 lg:h-8 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className={valueCard}>
+            <div className={valueIcon}>
+              <svg aria-hidden="true" className="size-5 text-[var(--accent-gold)] dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
             </div>
-            <h3 className="text-lg lg:text-xl xl:text-2xl font-semibold mb-3 lg:mb-4 text-zinc-900 dark:text-white">
+            <h3 className="mb-2 text-lg font-semibold lg:text-xl">
               {t('aboutUsExperience')}
             </h3>
-            <p className="text-sm lg:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+            <p className={valueCopy}>
               {t('aboutUsExperienceText')}
             </p>
           </div>
         </div>
       </section>
 
-      {/* Commitment Section */}
-      <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
-        <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-semibold mb-6 lg:mb-8 text-zinc-900 dark:text-white">
-            {t('aboutUsCommitment')}
-          </h2>
-          <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed mb-8 lg:mb-12 max-w-4xl">
-            {t('aboutUsCommitmentText')}
-          </p>
-          <div className="flex flex-wrap gap-4">
+      <section aria-labelledby="about-commitment" className="container-padded mx-auto max-w-7xl pb-12 sm:pb-16 lg:pb-20">
+        <div className="grid items-center gap-6 rounded-3xl border border-[var(--border-color)] bg-white p-5 dark:bg-zinc-900/40 sm:p-8 md:grid-cols-[5fr_6fr] md:gap-8 lg:gap-12">
+          <div>
+            <h2 id="about-commitment" className={`${sectionHeading} mb-4`}>
+              {t('aboutUsCommitment')}
+            </h2>
+            <p className={sectionCopy}>{t('aboutUsCommitmentText')}</p>
             <Link
               href="/contact"
-              className="inline-flex items-center justify-center px-6 lg:px-8 py-3 lg:py-4 rounded-full bg-[var(--accent-gold)] text-white text-base lg:text-lg font-semibold hover:opacity-90 transition-opacity shadow-lg hover:shadow-xl"
+              className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-[var(--accent-gold)] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent-gold-light)] focus-visible:outline-2 focus-visible:outline-offset-4"
             >
               {t('contacts')}
             </Link>
           </div>
+          <figure className={`${sketchFrame} aspect-[16/9]`}>
+            <Image
+              src="/about/jaguar-f-pace-rear-sketch.webp"
+              alt={isRu ? "Эскиз Jaguar F‑PACE, вид сзади сбоку" : "Jaguar F‑PACE rear three-quarter design sketch"}
+              fill
+              className="object-cover object-[center_54%]"
+              sizes={wideSketchSizes}
+            />
+          </figure>
         </div>
       </section>
     </div>
