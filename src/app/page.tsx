@@ -727,7 +727,7 @@ export default function Home() {
           <h2 className="text-2xl sm:text-3xl font-semibold mb-3 text-zinc-900 dark:text-white">{t('services')}</h2>
           <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
             {isRu
-              ? 'Полный цикл работ для Jaguar и Land Rover — от планового обслуживания до сложной электроники и заводского дооснащения.'
+              ? 'Полный цикл работ для Jaguar и Land Rover — от планового обслуживания до ремонта двигателя, от ремонта подвески до сложной электроники и заводского дооснащения.'
               : 'A complete range of work for Jaguar and Land Rover — from scheduled maintenance to complex electronics and factory-level upgrades.'}
           </p>
         </div>
