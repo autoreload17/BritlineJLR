@@ -10,16 +10,23 @@ export default function AboutPage() {
     <div>
       {/* Hero Section */}
       <section className="relative min-h-[60dvh] flex items-center bg-[var(--space-black)] text-white overflow-hidden">
-        <Image src="/about/range-rover-reveal-hero.jpeg" alt="Range Rover Sport presentation" fill priority className="object-cover object-center opacity-55" sizes="100vw" />
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/30 pointer-events-none" />
+        <Image
+          src="/about/jaguar-f-pace-interior-sketch.webp"
+          alt=""
+          fill
+          priority
+          className="object-cover object-[47%_62%]"
+          sizes="100vw"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/60 via-black/75 to-black/75 lg:bg-linear-to-r lg:from-black/85 lg:via-65% lg:to-black/25" />
         <div className="container-padded mx-auto max-w-7xl py-20 sm:py-28 lg:py-36 px-4 relative z-10">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-semibold tracking-tight mb-6 lg:mb-8">
             {t('aboutUsTitle')}
           </h1>
-          <p className="text-lg sm:text-xl lg:text-2xl text-zinc-300 max-w-3xl mb-6 lg:mb-8">
+          <p className="text-lg sm:text-xl lg:text-2xl text-zinc-100 max-w-3xl mb-6 lg:mb-8">
             {t('aboutUsSubtitle')}
           </p>
-          <p className="text-base sm:text-lg text-zinc-400 max-w-2xl leading-relaxed">
+          <p className="text-base sm:text-lg text-zinc-200 max-w-2xl leading-relaxed">
             {t('aboutUsDescription')}
           </p>
         </div>

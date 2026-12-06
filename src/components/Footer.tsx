@@ -45,7 +45,7 @@ export default function Footer() {
             <ul className="space-y-2 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
               <li><a href="https://t.me/Britline_centr" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent-gold)]">Telegram</a></li>
               <li><a href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--accent-gold)]">Instagram</a></li>
-              <li><a href="/contact" className="hover:text-[var(--accent-gold)]">{isRu ? 'Форма заявки' : 'Request form'}</a></li>
+              <li><Link href="/#consultation" className="hover:text-[var(--accent-gold)]">{isRu ? 'Форма заявки' : 'Request form'}</Link></li>
             </ul>
           </div>
         </div>

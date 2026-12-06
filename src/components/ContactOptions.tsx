@@ -1,6 +1,5 @@
 import { PhoneIcon } from "@/components/SocialIcons";
 
-const mapQuery = encodeURIComponent("Britline центр, Колодищанский сельсовет, 40/4");
 const mapCoordinates = encodeURIComponent("53.923747,27.761715");
 const mapLinks = [
   {
@@ -28,7 +27,7 @@ export function ContactMap({ isRu, height }: { isRu: boolean; height: number }) 
       <div className="overflow-hidden rounded-xl border border-zinc-200/70 bg-zinc-100 dark:border-zinc-800/70 dark:bg-zinc-900">
         <iframe
           title={isRu ? "Britline на Google Картах" : "Britline on Google Maps"}
-          src={`https://www.google.com/maps?q=${mapQuery}&z=17&output=embed`}
+          src={`https://www.google.com/maps?q=${mapCoordinates}&z=17&output=embed`}
           width="100%"
           height={height}
           loading="lazy"

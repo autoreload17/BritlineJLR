@@ -24,6 +24,13 @@ const inquiryReasons = [
   { value: 'other', ru: 'Другое', en: 'Other' },
 ];
 
+const inquiryFieldClassName = "min-w-0 w-full rounded-lg border border-[var(--border-color)] bg-white px-3 text-base transition-colors focus:border-[var(--accent-gold)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] dark:bg-[var(--space-black)]";
+const contactSocialLinks = [
+  { name: "Telegram", href: "https://t.me/Britline_centr", icon: TelegramIcon },
+  { name: "Instagram", href: "https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr", icon: InstagramIcon },
+  { name: "WhatsApp", href: "https://wa.me/375445233777", icon: WhatsAppIcon },
+];
+
 // Keep the selected photo when React remounts the page within the same document.
 let documentHeroPhoto: string | undefined;
 
@@ -328,15 +335,9 @@ function OurWorksSection() {
 
 export default function Home() {
   const { t, language } = useLanguage();
-  const [offerOpen, setOfferOpen] = useState(false);
   const [cookieAccepted, setCookieAccepted] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [heroPhoto, setHeroPhoto] = useState(documentHeroPhoto);
-  const [formData, setFormData] = useState({
-    name: "",
-    vin: "",
-    contact: "",
-  });
   const [submitting, setSubmitting] = useState(false);
 
   // Read browser storage after hydration.
@@ -435,15 +436,15 @@ export default function Home() {
     contactTitle: isRu ? 'Контакты' : 'Contacts',
     addressLabel: isRu ? 'Адрес' : 'Address',
     address: isRu ? 'Колодищанский сельсовет, 40/4\nМинск, Беларусь' : 'Kolodishchansky selsovet, 40/4\nMinsk, Belarus',
-    connect: isRu ? 'Связаться с нами' : 'Connect with us',
-    formTitle: isRu ? 'Нужна консультация по Jaguar Land Rover?' : 'Need a Jaguar Land Rover consultation?',
-    formDesc: isRu ? 'Оставьте контакт и VIN — мы проверим комплектацию, подберем решение и согласуем удобное время визита.' : 'Leave your contact and VIN — we will check the specification, suggest the right solution and agree a convenient visit time.',
+    formTitle: isRu ? 'Запрос консультации' : 'Request a consultation',
+    formDesc: isRu ? 'Оставьте контакт и VIN. Мы уточним комплектацию и согласуем время визита.' : 'Leave your contact and VIN so we can check your vehicle specification and arrange your visit.',
     inquiryContact: isRu ? 'Телефон, email или ник в соцсети' : 'Phone, email or social media username',
     inquiryContactExample: isRu ? 'Например, Telegram @username' : 'For example, Telegram @username',
     inquiryReason: isRu ? 'Причина обращения' : 'Reason for contacting us',
     inquiryReasonPrompt: isRu ? 'Выберите причину' : 'Select a reason',
     inquiryDescription: isRu ? 'Краткое описание' : 'Brief description',
     inquiryDescriptionPrompt: isRu ? 'Опишите, что нужно сделать или что беспокоит' : 'Describe the work you need or the issue you noticed',
+    inquirySubmit: isRu ? 'Отправить запрос' : 'Send request',
   };
 
   const handleOfferSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -452,14 +453,16 @@ export default function Home() {
     const selectedReason = fields.get("reason");
     const reason = inquiryReasons.find(({ value }) => value === selectedReason);
     const description = String(fields.get("description") ?? "").trim();
+    if (!reason || !description || submitting) return;
+
     setSubmitting(true);
 
     try {
       const orderData = {
-        customerName: formData.name,
+        customerName: String(fields.get("name") ?? ""),
         vehicleVIN: String(fields.get("vin") ?? ""),
-        contact: formData.contact,
-        ...(reason && { comment: `${reason[language]}\n${description}` }),
+        contact: String(fields.get("contact") ?? ""),
+        comment: `${reason[language]}\n${description}`,
         items: [],
         total: "£0",
         vehicle: {
@@ -477,11 +480,7 @@ export default function Home() {
       });
 
       if (res.ok) {
-        setOfferOpen(false);
-        setFormData({ name: "", vin: "", contact: "" });
-        // Show success message and redirect to home page
         alert(t('requestSubmitted'));
-        // Already on home page, just refresh or show message
         window.location.reload();
       } else {
         alert(t('failedToSubmitRequest'));
@@ -523,18 +522,18 @@ export default function Home() {
             {homeCopy.heroDescription}
           </p>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <button 
-              onClick={() => setOfferOpen(true)}
+            <a
+              href="#consultation"
               className="h-12 sm:h-11 px-6 sm:px-5 rounded-full bg-[var(--accent-gold)] text-white text-base sm:text-sm font-semibold inline-flex items-center justify-center min-h-[44px] sm:min-h-0 shadow-lg hover:shadow-xl active:scale-95 transition-all"
             >
               {t('getAnOffer')}
-            </button>
-            <Link 
-              href="/contact"
+            </a>
+            <a
+              href="#contacts"
               className="h-12 sm:h-11 px-6 sm:px-5 rounded-full border-2 border-white/30 bg-white/10 backdrop-blur text-base sm:text-sm font-semibold inline-flex items-center justify-center min-h-[44px] sm:min-h-0 hover:bg-white/20 active:scale-95 transition-all"
             >
               {homeCopy.contactTitle}
-            </Link>
+            </a>
           </div>
         </div>
       </section>
@@ -585,6 +584,10 @@ export default function Home() {
           ))}
         </div>
       </section>
+
+      <OurWorksSection />
+
+      <BrandLogos />
 
       {/* FEW FACTS */}
       <section className="container-padded mx-auto max-w-6xl py-12 sm:py-16 px-4">
@@ -643,273 +646,131 @@ export default function Home() {
         </div>
       </section>
 
-      <OurWorksSection />
+      <section
+        id="contacts"
+        aria-labelledby="contacts-title"
+        className="container-padded mx-auto max-w-6xl scroll-mt-20 pb-12 pt-4 sm:pb-16 sm:pt-6"
+      >
+        <div className="grid gap-7 rounded-3xl border border-[var(--border-color)] bg-white p-5 shadow-sm dark:bg-zinc-900/45 sm:p-8 lg:grid-cols-2 lg:gap-10 lg:p-10">
+          <div className="min-w-0">
+            <h2 id="contacts-title" className="mb-4 text-2xl font-semibold sm:text-3xl">
+              {homeCopy.contactTitle}
+            </h2>
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              <ContactPhones isRu={isRu} />
+              <ul className="flex gap-2">
+                {contactSocialLinks.map(({ name, href, icon: Icon }) => (
+                  <li key={name}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={name}
+                      title={name}
+                      className="inline-flex size-11 items-center justify-center rounded-full border border-zinc-200/70 transition-colors hover:border-[var(--accent-gold)] hover:bg-[var(--accent-gold)]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-gold)] dark:border-zinc-700"
+                    >
+                      <Icon size={22} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-      {/* PREMIUM CONTACTS SECTION */}
-      <section className="contacts-section container-padded mx-auto max-w-7xl py-12 sm:py-16 md:py-20 lg:py-24 px-4">
-        <div className="relative">
-          {/* Premium Card with Glass Effect */}
-          <div className="relative rounded-2xl sm:rounded-3xl lg:rounded-[2rem] xl:rounded-[2.5rem] border border-zinc-200/50 dark:border-zinc-800/50 bg-gradient-to-br from-white/80 via-white/60 to-zinc-50/40 dark:from-[var(--space-black)]/90 dark:via-[var(--space-black)]/80 dark:to-zinc-900/60 backdrop-blur-xl shadow-2xl overflow-hidden">
-            {/* Subtle gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-gold)]/5 via-transparent to-[var(--accent-gold)]/5 pointer-events-none" />
-            
-            {/* Content */}
-            <div className="relative p-6 sm:p-8 md:p-10 lg:p-12 xl:p-16">
-              {/* Header */}
-              <div className="mb-8 sm:mb-10 lg:mb-12">
-                <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-light tracking-tight mb-2 text-zinc-900 dark:text-white">
-                  {t('contacts')}
-                </h2>
-                <div className="h-px w-16 sm:w-20 bg-gradient-to-r from-[var(--accent-gold)] to-transparent mt-3 sm:mt-4" />
-              </div>
+            <h3 className="mb-1 text-sm font-medium">{homeCopy.addressLabel}</h3>
+            <p className="mb-3 whitespace-pre-line text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+              {homeCopy.address}
+            </p>
+            <ContactMap isRu={isRu} height={168} />
 
-              {/* Grid Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 md:gap-10 lg:gap-12 xl:gap-16">
-                {/* Left Column - Address & Phone */}
-                <div className="space-y-6 sm:space-y-8">
-                  {/* Address */}
-                  <div className="group">
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div className="mt-1 flex-shrink-0">
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1 uppercase tracking-wider">
-                          {homeCopy.addressLabel}
-                        </p>
-                        <p className="text-sm sm:text-base md:text-base lg:text-lg text-zinc-900 dark:text-white leading-relaxed font-light whitespace-pre-line">
-                          {homeCopy.address}
-                        </p>
-                        <div className="mt-4">
-                          <ContactMap isRu={isRu} height={180} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Schedule */}
-                  <div className="group pt-3 sm:pt-4 border-t border-zinc-200/50 dark:border-zinc-800/50">
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div className="mt-1 flex-shrink-0">
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-[var(--accent-gold)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-2 sm:mb-3 uppercase tracking-wider">
-                          {t('schedule')}
-                        </p>
-                        <ul className="space-y-1.5 sm:space-y-2 text-sm sm:text-base md:text-base lg:text-lg text-zinc-700 dark:text-zinc-300 font-light">
-                          <li className="flex items-center gap-2">
-                            <span className="w-1 h-1 rounded-full bg-[var(--accent-gold)]" />
-                            {t('monFri')}
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <span className="w-1 h-1 rounded-full bg-[var(--accent-gold)]" />
-                            {t('satWorking')}
-                          </li>
-                          <li className="flex items-center gap-2">
-                            <span className="w-1 h-1 rounded-full bg-[var(--accent-gold)]" />
-                            {t('sunDayOff')}
-                          </li>
-                        </ul>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Column - Social Media */}
-                <div className="lg:border-l lg:border-zinc-200/50 dark:lg:border-zinc-800/50 lg:pl-8 xl:pl-12 2xl:pl-16 pt-6 sm:pt-8 lg:pt-0">
-                  <div className="space-y-6 sm:space-y-8">
-                    <div>
-                      <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-4 sm:mb-6 uppercase tracking-wider">
-                        {homeCopy.connect}
-                      </p>
-                      <div className="mb-4 sm:mb-6">
-                        <ContactPhones isRu={isRu} />
-                      </div>
-                      
-                      {/* Contact buttons */}
-                      <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-                        <a
-                          href="https://t.me/Britline_centr"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
-                          aria-label="Telegram"
-                          title="Telegram"
-                        >
-                          <TelegramIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
-                        </a>
-
-                        <a
-                          href="https://www.instagram.com/britline_centr?igsh=MWlidDNyOHM2MjcyYQ%3D%3D&utm_source=qr"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
-                          aria-label="Instagram"
-                          title="Instagram"
-                        >
-                          <InstagramIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
-                        </a>
-
-                        <a
-                          href="https://wa.me/375445233777"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
-                          aria-label="WhatsApp"
-                          title="WhatsApp"
-                        >
-                          <WhatsAppIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
-                        </a>
-
-                        <span className="ml-1 text-sm sm:text-base font-medium text-zinc-700 dark:text-zinc-300">
-                          Минск · Колодищи
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="mt-5 border-t border-[var(--border-color)] pt-4">
+              <h3 className="mb-2 text-sm font-medium">{t('schedule')}</h3>
+              <ul className="space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
+                <li>{t('monFri')}</li>
+                <li>{t('satWorking')}</li>
+                <li>{t('sunDayOff')}</li>
+              </ul>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* CONTACT FORM */}
-      <section className="container-padded mx-auto max-w-7xl py-12 sm:py-16 lg:py-20 px-4">
-        <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 sm:p-8 lg:p-12 xl:p-16 bg-white dark:bg-[var(--space-black)] shadow-lg lg:shadow-xl">
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-4 lg:mb-6 text-zinc-900 dark:text-white">{homeCopy.formTitle}</h2>
-            <p className="text-sm sm:text-base lg:text-lg xl:text-xl text-zinc-600 dark:text-zinc-400 mb-6 lg:mb-10">
+          <section
+            id="consultation"
+            aria-labelledby="consultation-title"
+            className="min-w-0 scroll-mt-20 border-t border-[var(--border-color)] pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
+          >
+            <h2 id="consultation-title" className="mb-2 text-2xl font-semibold sm:text-3xl">
+              {homeCopy.formTitle}
+            </h2>
+            <p className="mb-4 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
               {homeCopy.formDesc}
             </p>
-            <form onSubmit={handleOfferSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6">
-              <input
-                type="hidden"
-                name="honeypot"
-                value=""
-              />
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors"
-                placeholder={t('yourName')}
-                required
-              />
-              <input
-                type="text"
-                name="vin"
-                value={formData.vin}
-                onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors"
-                placeholder={t('vehicleVINNumber')}
-                required
-              />
-              <label className="grid gap-2 md:col-span-2">
-                <span className="text-sm font-medium sm:text-base">{homeCopy.inquiryContact}</span>
+
+            <form onSubmit={handleOfferSubmit} className="grid gap-3 sm:grid-cols-2">
+              <label className="grid min-w-0 gap-1">
+                <span className="text-sm font-medium">{t('name')}</span>
                 <input
                   type="text"
-                  value={formData.contact}
-                  onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                  className="h-12 min-w-0 rounded-lg border-2 border-[var(--border-color)] bg-white px-4 text-base font-medium transition-colors focus:border-[var(--accent-gold)] focus:outline-none dark:bg-[var(--space-black)] lg:h-14 lg:px-6 lg:text-lg xl:h-16 xl:px-8 xl:text-xl"
+                  name="name"
+                  autoComplete="name"
+                  className={`${inquiryFieldClassName} h-11`}
+                  required
+                />
+              </label>
+              <label className="grid min-w-0 gap-1">
+                <span className="text-sm font-medium">VIN</span>
+                <input
+                  type="text"
+                  name="vin"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  className={`${inquiryFieldClassName} h-11`}
+                  required
+                />
+              </label>
+              <label className="grid min-w-0 gap-1 sm:col-span-2">
+                <span className="text-sm font-medium">{homeCopy.inquiryContact}</span>
+                <input
+                  type="text"
+                  name="contact"
+                  className={`${inquiryFieldClassName} h-11`}
                   placeholder={homeCopy.inquiryContactExample}
                   maxLength={160}
                   required
                 />
               </label>
-              <label className="grid gap-2 md:col-span-2">
-                <span className="text-sm font-medium sm:text-base">{homeCopy.inquiryReason}</span>
-                <select
-                  name="reason"
-                  defaultValue=""
-                  className="h-12 min-w-0 rounded-lg border-2 border-[var(--border-color)] bg-white px-4 text-base font-medium transition-colors focus:border-[var(--accent-gold)] focus:outline-none dark:bg-[var(--space-black)] lg:h-14 lg:px-6 lg:text-lg xl:h-16 xl:px-8 xl:text-xl"
-                  required
-                >
+              <label className="grid min-w-0 gap-1 sm:col-span-2">
+                <span className="text-sm font-medium">{homeCopy.inquiryReason}</span>
+                <select name="reason" defaultValue="" className={`${inquiryFieldClassName} h-11`} required>
                   <option value="" disabled>{homeCopy.inquiryReasonPrompt}</option>
                   {inquiryReasons.map((option) => (
                     <option key={option.value} value={option.value}>{option[language]}</option>
                   ))}
                 </select>
               </label>
-              <label className="grid gap-2 md:col-span-2">
-                <span className="text-sm font-medium sm:text-base">{homeCopy.inquiryDescription}</span>
+              <label className="grid min-w-0 gap-1 sm:col-span-2">
+                <span className="text-sm font-medium">{homeCopy.inquiryDescription}</span>
                 <textarea
                   name="description"
-                  rows={3}
+                  rows={2}
                   maxLength={800}
                   placeholder={homeCopy.inquiryDescriptionPrompt}
                   onChange={({ currentTarget }) => {
                     currentTarget.setCustomValidity(currentTarget.value.trim() ? "" : homeCopy.inquiryDescriptionPrompt);
                   }}
-                  className="min-w-0 resize-y rounded-lg border-2 border-[var(--border-color)] bg-white px-4 py-3 text-base font-medium transition-colors focus:border-[var(--accent-gold)] focus:outline-none dark:bg-[var(--space-black)] lg:px-6 lg:text-lg xl:px-8 xl:text-xl"
+                  className={`${inquiryFieldClassName} resize-y py-2`}
                   required
                 />
               </label>
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg bg-[var(--accent-gold)] text-white text-base lg:text-lg xl:text-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] sm:min-h-0 shadow-lg hover:shadow-xl hover:bg-[var(--accent-gold)]/90 active:scale-95 transition-all md:col-span-2"
+                className="min-h-11 rounded-lg bg-[var(--accent-gold)] px-4 text-base font-semibold text-white transition-colors hover:bg-[var(--accent-gold)]/90 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-2"
               >
-                {submitting ? t('submitting') : t('getAListOfServices')}
+                {submitting ? t('submitting') : homeCopy.inquirySubmit}
               </button>
             </form>
-          </div>
+          </section>
         </div>
       </section>
-
-      {/* BRAND LOGOS - Premium 3D Display */}
-      <BrandLogos />
-
-      {/* OFFER MODAL */}
-      {offerOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOfferOpen(false)} />
-          <div className="relative z-[61] w-full max-w-2xl rounded-2xl bg-white dark:bg-[var(--space-black)] border-2 border-[var(--border-color)] p-4 sm:p-6 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <button aria-label="Close" className="absolute right-3 top-3 sm:right-4 sm:top-4 text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 text-xl transition-colors" onClick={() => setOfferOpen(false)}>✕</button>
-            <h3 className="text-lg sm:text-xl font-semibold pr-8 text-[var(--foreground)]">{t('getAnOfferTitle')}</h3>
-            <form onSubmit={handleOfferSubmit} className="mt-4 sm:mt-6 grid gap-3">
-              <input
-                type="text"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="h-12 sm:h-12 rounded-lg border-2 border-[var(--border-color)] px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
-                placeholder={t('yourName')}
-                required
-              />
-              <input
-                type="text"
-                name="vin"
-                value={formData.vin}
-                onChange={(e) => setFormData({ ...formData, vin: e.target.value })}
-                className="h-12 sm:h-12 rounded-lg border-2 border-[var(--border-color)] px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
-                placeholder={t('vehicleVINNumber')}
-                required
-              />
-              <input
-                type="text"
-                value={formData.contact}
-                onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                className="h-12 sm:h-12 rounded-lg border-2 border-[var(--border-color)] px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
-                placeholder={t('mobileNumberOrEmail')}
-                required
-              />
-              <button
-                type="submit"
-                disabled={submitting}
-                className="h-12 sm:h-12 rounded-full bg-[var(--accent-gold)] text-white text-base sm:text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] shadow-lg hover:shadow-xl active:scale-95 transition-all"
-              >
-                {submitting ? t('submitting') : t('getAListOfServices')}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* COOKIE BAR */}
       {mounted && !cookieAccepted && (
