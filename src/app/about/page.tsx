@@ -156,12 +156,6 @@ export default function AboutPage() {
             >
               {t('contacts')}
             </Link>
-            <Link
-              href="/vehicles"
-              className="inline-flex items-center justify-center px-6 lg:px-8 py-3 lg:py-4 rounded-full border-2 border-[var(--border-color)] bg-white dark:bg-[var(--space-black)] text-base lg:text-lg font-semibold hover:border-[var(--accent-gold)] transition-all"
-            >
-              {t('vehicles')}
-            </Link>
           </div>
         </div>
       </section>

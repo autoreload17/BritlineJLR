@@ -110,13 +110,6 @@ export default function MobileMenu() {
                   {t('aboutUs')}
                 </Link>
                 <Link
-                  href="/vehicles"
-                  className="text-base sm:text-sm font-medium text-[var(--foreground)] hover:text-[var(--accent-gold)] transition-colors py-2.5 sm:py-2 min-h-[44px] flex items-center"
-                  onClick={() => setIsOpen(false)}
-                >
-                  {t('vehicles')}
-                </Link>
-                <Link
                   href="/our-works"
                   className="text-base sm:text-sm font-medium text-[var(--foreground)] hover:text-[var(--accent-gold)] transition-colors py-2.5 sm:py-2 min-h-[44px] flex items-center"
                   onClick={() => setIsOpen(false)}

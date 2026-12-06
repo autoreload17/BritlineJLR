@@ -14,12 +14,6 @@ export default function NavLinks() {
         {t('aboutUs')}
       </Link>
       <Link 
-        href="/vehicles" 
-        className="font-medium hover:opacity-80 transition-opacity whitespace-nowrap px-1.5 lg:px-2 py-1.5 lg:py-2 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
-      >
-        {t('vehicles')}
-      </Link>
-      <Link 
         href="/our-works" 
         className="font-medium hover:opacity-80 transition-opacity whitespace-nowrap px-1.5 lg:px-2 py-1.5 lg:py-2 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-800"
       >
