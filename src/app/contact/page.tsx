@@ -2,8 +2,7 @@
 
 import { useLanguage } from "@/contexts/LanguageContext";
 import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "@/components/SocialIcons";
-
-const MAP_EMBED_URL = "https://www.google.com/maps?q=Britline%20%D1%86%D0%B5%D0%BD%D1%82%D1%80%2C%20%D0%9A%D0%BE%D0%BB%D0%BE%D0%B4%D0%B8%D1%89%D0%B0%D0%BD%D1%81%D0%BA%D0%B8%D0%B9%20%D1%81%D0%B5%D0%BB%D1%8C%D1%81%D0%BE%D0%B2%D0%B5%D1%82%2C%2040%2F4&z=17&output=embed";
+import { ContactMap, ContactPhones } from "@/components/ContactOptions";
 
 export default function ContactPage() {
   const { t, language } = useLanguage();
@@ -45,17 +44,7 @@ export default function ContactPage() {
             {isRu ? "Колодищанский сельсовет, 40/4" : "Kolodishchansky selsovet, 40/4"}
           </p>
 
-          <div className="overflow-hidden rounded-xl lg:rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-100 dark:bg-zinc-900">
-            <iframe
-              title={isRu ? "Britline на Google Картах" : "Britline on Google Maps"}
-              src={MAP_EMBED_URL}
-              width="100%"
-              height="250"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="block w-full grayscale-[15%] contrast-[1.04]"
-            />
-          </div>
+          <ContactMap isRu={isRu} height={250} />
         </div>
 
         <div className="rounded-2xl lg:rounded-3xl border-2 border-[var(--border-color)] p-6 lg:p-8 xl:p-10 bg-white dark:bg-[var(--space-black)] shadow-lg hover:shadow-xl transition-shadow">
@@ -65,6 +54,10 @@ export default function ContactPage() {
           <p className="text-sm lg:text-base xl:text-lg text-zinc-600 dark:text-zinc-400 mb-6">
             {isRu ? "Выберите удобный способ связи." : "Choose the most convenient way to contact us."}
           </p>
+
+          <div className="mb-5">
+            <ContactPhones isRu={isRu} />
+          </div>
 
           <div className="space-y-3">
             {socialLinks.map(({ name, detail, href, icon: Icon }) => (

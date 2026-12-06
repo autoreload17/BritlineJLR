@@ -4,8 +4,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { TelegramIcon, InstagramIcon, WhatsAppIcon, PhoneIcon } from "@/components/SocialIcons";
+import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "@/components/SocialIcons";
 import BrandLogos from "@/components/BrandLogos";
+import { ContactMap, ContactPhones } from "@/components/ContactOptions";
 
 const heroPhotos = [
   "/hero/range-rover-gt-exterior.webp",
@@ -663,16 +664,8 @@ export default function Home() {
                         <p className="text-sm sm:text-base md:text-base lg:text-lg text-zinc-900 dark:text-white leading-relaxed font-light whitespace-pre-line">
                           {homeCopy.address}
                         </p>
-                        <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200/60 dark:border-zinc-800/60 bg-zinc-100 dark:bg-zinc-900">
-                          <iframe
-                            title={isRu ? 'Britline на Google Картах' : 'Britline on Google Maps'}
-                            src="https://www.google.com/maps?q=Britline%20%D1%86%D0%B5%D0%BD%D1%82%D1%80%2C%20%D0%9A%D0%BE%D0%BB%D0%BE%D0%B4%D0%B8%D1%89%D0%B0%D0%BD%D1%81%D0%BA%D0%B8%D0%B9%20%D1%81%D0%B5%D0%BB%D1%8C%D1%81%D0%BE%D0%B2%D0%B5%D1%82%2C%2040%2F4&z=17&output=embed"
-                            width="100%"
-                            height="180"
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                            className="block w-full grayscale-[15%] contrast-[1.04]"
-                          />
+                        <div className="mt-4">
+                          <ContactMap isRu={isRu} height={180} />
                         </div>
                       </div>
                     </div>
@@ -716,6 +709,9 @@ export default function Home() {
                       <p className="text-xs sm:text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-4 sm:mb-6 uppercase tracking-wider">
                         {homeCopy.connect}
                       </p>
+                      <div className="mb-4 sm:mb-6">
+                        <ContactPhones isRu={isRu} />
+                      </div>
                       
                       {/* Contact buttons */}
                       <div className="flex flex-wrap items-center gap-3 sm:gap-4">
@@ -750,15 +746,6 @@ export default function Home() {
                           title="WhatsApp"
                         >
                           <WhatsAppIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
-                        </a>
-
-                        <a
-                          href="tel:+375445233777"
-                          className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-200/70 bg-white/70 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent-gold)]/50 hover:bg-[var(--accent-gold)]/10 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] dark:border-zinc-700 dark:bg-zinc-900/50"
-                          aria-label="Позвонить: +375 44 523-37-77"
-                          title="+375 44 523-37-77"
-                        >
-                          <PhoneIcon size={24} className="transition-transform duration-300 group-hover:scale-110" />
                         </a>
 
                         <span className="ml-1 text-sm sm:text-base font-medium text-zinc-700 dark:text-zinc-300">
