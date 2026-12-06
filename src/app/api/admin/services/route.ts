@@ -1,5 +1,7 @@
 export const dynamic = "force-dynamic";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
+import { hideDemoServices } from "@/lib/publicCatalog";
 import { getStorageData, saveStorageData } from "@/lib/storage";
 
 const STORAGE_KEY = "services";
@@ -107,10 +109,12 @@ function cleanupDuplicates(services: any) {
   }
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const services = await getServices();
   cleanupDuplicates(services);
-  return NextResponse.json(services);
+  const isAdmin = await verifyAdminSessionToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
+  if (!isAdmin) hideDemoServices(services);
+  return NextResponse.json(services, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 // Normalize brand and model - lowercase, trim, replace spaces with hyphens

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import ServicesPageClient from '@/components/ServicesPageClient';
 import NoServicesFound from '@/components/NoServicesFound';
+import { hideDemoServices } from '@/lib/publicCatalog';
 import { getStorageData } from '@/lib/storage';
 
 type ServiceOption = {
@@ -22,6 +23,7 @@ async function getServices() {
     const data = await getStorageData(STORAGE_KEY, FALLBACK_PATH);
     // Only return if it's a valid object with data, otherwise return empty object
     if (data && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length > 0) {
+      hideDemoServices(data);
       return data;
     }
     return {};
