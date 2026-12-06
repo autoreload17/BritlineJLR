@@ -7,7 +7,7 @@ const sectionHeading = "scroll-mt-20 text-2xl font-semibold tracking-tight sm:te
 const sectionCopy = "max-w-prose text-base leading-relaxed text-zinc-700 dark:text-zinc-300 sm:text-lg";
 const sketchFrame = "relative overflow-hidden rounded-2xl border border-[var(--border-color)] bg-zinc-100";
 const wideSketchSizes = "(min-width: 1280px) 672px, (min-width: 768px) 55vw, 90vw";
-const detailSketchSizes = "(min-width: 1280px) 336px, (min-width: 768px) 28vw, 45vw";
+const detailPhotoSizes = "(min-width: 1280px) 336px, (min-width: 768px) 28vw, 45vw";
 const valueCard = "rounded-2xl border border-[var(--border-color)] bg-white p-5 dark:bg-zinc-900/40 sm:p-6";
 const valueIcon = "mb-4 flex size-10 items-center justify-center rounded-full bg-[var(--accent-gold)]/10 dark:bg-emerald-400/10";
 const valueCopy = "text-base leading-relaxed text-zinc-700 dark:text-zinc-300";
@@ -74,30 +74,30 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:col-start-1 md:row-start-1">
             <figure className={`${sketchFrame} aspect-[3/5]`}>
               <Image
-                src="/about/jaguar-f-pace-interior-study-sketch.webp"
-                alt={isRu ? "Дизайнерские эскизы приборной панели и двери Jaguar F‑PACE" : "Jaguar F‑PACE dashboard and door design studies"}
+                src="/about/jaguar-xe-headlight.webp"
+                alt={isRu ? "Фара красного Jaguar XE" : "Headlight of a red Jaguar XE"}
                 fill
-                className="object-cover"
-                sizes={detailSketchSizes}
+                className="object-cover object-[59%_center]"
+                sizes={detailPhotoSizes}
               />
             </figure>
-            <div className="grid grid-rows-2 gap-2.5 sm:gap-4">
+            <div className="grid grid-rows-[5fr_4fr] gap-2.5 sm:gap-4">
               <figure className={sketchFrame}>
                 <Image
-                  src="/about/jaguar-f-pace-cabin-profile-sketch.webp"
-                  alt={isRu ? "Эскиз салона Jaguar F‑PACE с красной отделкой, вид сбоку" : "Side-view sketch of the Jaguar F‑PACE cabin with red trim"}
+                  src="/about/jaguar-f-type-rear.webp"
+                  alt={isRu ? "Белый Jaguar F‑TYPE, вид сзади" : "Rear view of a white Jaguar F‑TYPE"}
                   fill
-                  className="object-cover object-[center_70%]"
-                  sizes={detailSketchSizes}
+                  className="object-cover object-[18%_center]"
+                  sizes={detailPhotoSizes}
                 />
               </figure>
               <figure className={sketchFrame}>
                 <Image
-                  src="/about/jaguar-f-pace-console-sketch.webp"
-                  alt={isRu ? "Эскиз центральной консоли Jaguar F‑PACE" : "Jaguar F‑PACE center console design sketch"}
+                  src="/about/jaguar-xj6-profile.webp"
+                  alt={isRu ? "Классический Jaguar XJ6, вид сбоку" : "Side profile of a classic Jaguar XJ6"}
                   fill
-                  className="object-cover object-[center_57%]"
-                  sizes={detailSketchSizes}
+                  className="object-cover object-[48%_center]"
+                  sizes={detailPhotoSizes}
                 />
               </figure>
             </div>
