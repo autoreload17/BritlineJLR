@@ -553,21 +553,11 @@ export default function Home() {
   const isRu = language === 'ru';
   const homeCopy = {
     heroTitle: isRu
-      ? 'Britline centr — специализированный сервис Jaguar Land Rover в Минске'
-      : 'Britline centr — dedicated Jaguar Land Rover service in Minsk',
-    heroPoints: isRu
-      ? [
-          'Сервисное обслуживание и ремонт автомобилей Jaguar Land Rover.',
-          'Диагностика, автоэлектрика и поиск сложных неисправностей.',
-          'Программирование блоков, retrofit и установка оригинальных опций.',
-          'Профильный опыт команды, дилерское программное обеспечение и гарантия на работы.',
-        ]
-      : [
-          'Service and repair for Jaguar Land Rover vehicles.',
-          'Diagnostics, auto electrics and complex fault finding.',
-          'Module programming, retrofit and installation of genuine options.',
-          'Specialist experience, dealer-level software and warranty on completed work.',
-        ],
+      ? 'Сервис Jaguar Land\u00a0Rover в Минске'
+      : 'Jaguar Land\u00a0Rover service in Minsk',
+    heroDescription: isRu
+      ? 'Диагностика, ремонт, программирование и дооснащение. Гарантия на выполненные работы.'
+      : 'Diagnostics, repairs, programming and retrofits. Warranty on completed work.',
     services: isRu
       ? [
           {
@@ -701,19 +691,19 @@ export default function Home() {
           />
         )}
 
-        {/* Dark overlay for text readability */}
-        <div className="absolute inset-0 z-[1] bg-black/50" />
-        
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-b from-black/75 via-black/65 via-70% to-black/25 lg:bg-linear-to-r lg:from-black/80 lg:via-65% lg:to-black/20"
+        />
+
         {/* Content */}
-        <div className="relative z-10 container-padded mx-auto max-w-6xl py-12 sm:py-20 px-4">
-          <h1 className="text-[clamp(32px,5vw,56px)] font-semibold leading-tight max-w-4xl mb-4">
+        <div className="relative z-10 container-padded mx-auto w-full max-w-6xl py-12 sm:py-20 px-4">
+          <h1 className="mb-4 max-w-3xl text-balance text-[clamp(32px,5vw,56px)] font-semibold leading-tight">
             {homeCopy.heroTitle}
           </h1>
-          <div className="space-y-2 text-base sm:text-lg text-zinc-300 max-w-3xl mb-8">
-            {homeCopy.heroPoints.map((point) => (
-              <p key={point}>{point}</p>
-            ))}
-          </div>
+          <p className="mb-8 max-w-xl text-[17px] leading-relaxed text-white sm:text-lg">
+            {homeCopy.heroDescription}
+          </p>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <button 
               onClick={() => setOfferOpen(true)}
