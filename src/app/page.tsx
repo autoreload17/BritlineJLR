@@ -571,7 +571,8 @@ export default function Home() {
             title: 'Программирование и дооснащение',
             description: 'Программирование электронных модулей, активация заводских функций и интеграция оригинальных опций с корректной логикой работы.',
             details: ['Обновление ПО', 'Программирование блоков', 'Активация функций', 'Retrofit и оригинальные опции'],
-            image: '/images/services/programming-retrofit.jpeg',
+            image: '/images/services/programming-retrofit-range-rover-interior.webp',
+            imageOverlay: 'via-black/70 via-[65%]',
             link: '/retrofits',
           },
           {
@@ -594,7 +595,8 @@ export default function Home() {
             title: 'Programming and retrofit',
             description: 'Electronic module programming, factory feature activation and integration of genuine options with correct system logic.',
             details: ['Software updates', 'Module programming', 'Feature activation', 'Retrofit and genuine options'],
-            image: '/images/services/programming-retrofit.jpeg',
+            image: '/images/services/programming-retrofit-range-rover-interior.webp',
+            imageOverlay: 'via-black/70 via-[65%]',
             link: '/retrofits',
           },
           {
@@ -746,7 +748,7 @@ export default function Home() {
                 sizes="(max-width: 1024px) 100vw, 33vw"
                 unoptimized
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-black/5" />
+              <div className={`absolute inset-0 bg-gradient-to-t from-black to-black/5 ${service.imageOverlay ?? 'via-black/45'}`} />
               <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7 flex flex-col">
                 <div className="text-xs tracking-[0.22em] uppercase text-white/55 mb-3">0{index + 1}</div>
                 <h3 className="text-2xl font-semibold mb-3 leading-tight">{service.title}</h3>
