@@ -1,10 +1,22 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/adminAuth";
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
   const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
   const isLoginRoute = request.nextUrl.pathname === "/admin/login";
-  const isAuth = request.cookies.get("admin-auth")?.value === "true";
+  const isAdminApiRoute = pathname.startsWith("/api/admin");
+  const isPublicAuthApiRoute = [
+    "/api/admin/login",
+    "/api/admin/check-auth",
+    "/api/admin/logout",
+  ].includes(pathname);
+  const isAuth = await verifyAdminSessionToken(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
+
+  if (isAdminApiRoute && !isPublicAuthApiRoute && !isAuth) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   // Redirect to login if accessing admin without auth (except login page)
   if (isAdminRoute && !isLoginRoute && !isAuth) {
@@ -20,6 +32,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/api/admin/:path*"],
 };
 

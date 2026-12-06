@@ -56,7 +56,7 @@ export default function Footer() {
             </div>
             <div className="flex items-center gap-4">
               <a
-                href="https://t.me/Britline_centr"
+                href="https://wa.me/375445233777"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:opacity-80 transition-opacity"

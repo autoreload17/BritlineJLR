@@ -70,10 +70,6 @@ export default function AdminLoginPage() {
             {loading ? t('loggingIn') : t('login')}
           </button>
         </form>
-        
-        <p className="mt-6 text-center text-xs text-zinc-500">
-          {t('defaultPassword')}
-        </p>
       </div>
     </div>
   );
