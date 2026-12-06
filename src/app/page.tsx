@@ -2,11 +2,36 @@
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { TelegramIcon, InstagramIcon, WhatsAppIcon, PhoneIcon } from "@/components/SocialIcons";
 import BrandLogos from "@/components/BrandLogos";
+
+const heroPhotos = [
+  "/hero/range-rover-gt-exterior.webp",
+  "/hero/range-rover-gt-interior.webp",
+  "/hero/range-rover-gt-chamber.webp",
+];
+const heroPhotoStorageKey = "britline-home-hero-photo";
+
+// Keep the selected photo when React remounts the page within the same document.
+let documentHeroPhoto: string | undefined;
+
+function selectHeroPhoto() {
+  if (documentHeroPhoto) return documentHeroPhoto;
+
+  try {
+    const previousPhoto = window.sessionStorage.getItem(heroPhotoStorageKey);
+    const previousIndex = heroPhotos.findIndex((photo) => photo === previousPhoto);
+    documentHeroPhoto = heroPhotos[(previousIndex + 1) % heroPhotos.length];
+    window.sessionStorage.setItem(heroPhotoStorageKey, documentHeroPhoto);
+  } catch {
+    documentHeroPhoto ??= heroPhotos[Math.floor(Math.random() * heroPhotos.length)];
+  }
+
+  return documentHeroPhoto;
+}
 
 type Work = {
   id: string;
@@ -784,8 +809,7 @@ export default function Home() {
   const [offerOpen, setOfferOpen] = useState(false);
   const [cookieAccepted, setCookieAccepted] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [videoError, setVideoError] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [heroPhoto, setHeroPhoto] = useState(documentHeroPhoto);
   const [formData, setFormData] = useState({
     name: "",
     vin: "",
@@ -793,9 +817,10 @@ export default function Home() {
   });
   const [submitting, setSubmitting] = useState(false);
 
-  // Check localStorage only after component mounts on client
+  // Read browser storage after hydration.
   useEffect(() => {
     setMounted(true);
+    setHeroPhoto(selectHeroPhoto());
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('britline-jlr-cookie-accepted');
       if (saved === 'true') {
@@ -803,86 +828,6 @@ export default function Home() {
       }
     }
   }, []);
-
-  // Enhanced video setup for iOS autoplay
-  useEffect(() => {
-    const video = videoRef.current;
-    if (video && !videoError) {
-      // Ensure controls are hidden
-      video.controls = false;
-      video.removeAttribute('controls');
-      
-      // Set iOS-specific attributes
-      video.setAttribute('webkit-playsinline', 'true');
-      video.setAttribute('playsinline', 'true');
-      video.muted = true;
-      video.volume = 0;
-      
-      // Enhanced play function with multiple attempts
-      const tryPlay = async () => {
-        if (!video || video.ended) return;
-        
-        try {
-          // Ensure video is ready
-          video.muted = true;
-          video.volume = 0;
-          video.playsInline = true;
-          
-          // Remove controls before play
-          video.controls = false;
-          video.removeAttribute('controls');
-          
-          // Attempt to play
-          const playPromise = video.play();
-          if (playPromise !== undefined) {
-            await playPromise;
-          }
-        } catch (error) {
-          // Autoplay failed, will try again or on user interaction
-        }
-      };
-      
-      // Try to play on multiple events
-      const events = ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'];
-      events.forEach(eventType => {
-        video.addEventListener(eventType, tryPlay, { once: true });
-      });
-      
-      // Try immediately if video is already loaded
-      if (video.readyState >= 2) {
-        tryPlay();
-      }
-      
-      // Also try after a short delay
-      const timeoutId = setTimeout(() => {
-        tryPlay();
-      }, 100);
-      
-      // Try on any user interaction (for iOS)
-      const handleInteraction = () => {
-        tryPlay();
-      };
-      
-      // Listen for various interaction events
-      const interactionEvents = ['touchstart', 'touchend', 'click', 'scroll', 'wheel'];
-      interactionEvents.forEach(eventType => {
-        document.addEventListener(eventType, handleInteraction, { 
-          once: false, 
-          passive: true 
-        });
-      });
-      
-      return () => {
-        clearTimeout(timeoutId);
-        events.forEach(eventType => {
-          video.removeEventListener(eventType, tryPlay);
-        });
-        interactionEvents.forEach(eventType => {
-          document.removeEventListener(eventType, handleInteraction);
-        });
-      };
-    }
-  }, [videoError]);
 
   // Handle cookie acceptance
   const handleCookieAccept = () => {
@@ -1031,66 +976,21 @@ export default function Home() {
   return (
     <div>
       {/* HERO */}
-      <section 
-        className="relative min-h-[60dvh] sm:min-h-[80dvh] flex items-center bg-[var(--space-black)] text-white overflow-hidden"
-        onTouchStart={(e) => {
-          // Start video on first touch for iOS
-          const video = videoRef.current;
-          if (video && video.paused) {
-            video.play().catch(() => {});
-          }
-        }}
-        onClick={(e) => {
-          // Start video on click for iOS
-          const video = videoRef.current;
-          if (video && video.paused) {
-            video.play().catch(() => {});
-          }
-        }}
-      >
-        {/* Video Background */}
-        {!videoError && (
-          <video
-            ref={videoRef}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            controls={false}
-            disablePictureInPicture
-            disableRemotePlayback
-            webkit-playsinline="true"
-            x-webkit-airplay="deny"
-            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-            style={{ zIndex: 0 }}
-            onError={() => setVideoError(true)}
-            onLoadedMetadata={(e) => {
-              // Force play when metadata is loaded
-              const video = e.currentTarget;
-              if (video.paused) {
-                video.play().catch(() => {});
-              }
-            }}
-            onCanPlay={(e) => {
-              // Force play when video can play
-              const video = e.currentTarget;
-              if (video.paused) {
-                video.play().catch(() => {});
-              }
-            }}
-          >
-            <source src="/videos/hero-video.mp4" type="video/mp4" />
-          </video>
+      <section className="relative min-h-[60dvh] sm:min-h-[80dvh] flex items-center bg-[var(--space-black)] text-white overflow-hidden">
+        {heroPhoto && (
+          <Image
+            src={heroPhoto}
+            alt=""
+            fill
+            unoptimized
+            loading="eager"
+            fetchPriority="high"
+            className="pointer-events-none object-cover object-[center_60%]"
+          />
         )}
-        
-        {/* Fallback background if video fails to load */}
-        {videoError && (
-          <div className="absolute inset-0 bg-[var(--space-black)] z-[0]" />
-        )}
-        
+
         {/* Dark overlay for text readability */}
-        <div className={`absolute inset-0 z-[1] ${videoError ? 'bg-black/30' : 'bg-black/50'}`} />
+        <div className="absolute inset-0 z-[1] bg-black/50" />
         
         {/* Content */}
         <div className="relative z-10 container-padded mx-auto max-w-6xl py-12 sm:py-20 px-4">
@@ -1104,7 +1004,7 @@ export default function Home() {
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <button 
-              onClick={(e) => { e.stopPropagation(); setOfferOpen(true); }} 
+              onClick={() => setOfferOpen(true)}
               className="h-12 sm:h-11 px-6 sm:px-5 rounded-full bg-[var(--accent-gold)] text-white text-base sm:text-sm font-semibold inline-flex items-center justify-center min-h-[44px] sm:min-h-0 shadow-lg hover:shadow-xl active:scale-95 transition-all"
             >
               {t('getAnOffer')}
