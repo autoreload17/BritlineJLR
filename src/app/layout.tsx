@@ -11,6 +11,7 @@ import Footer from "@/components/Footer";
 import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "@/components/SocialIcons";
 import Logo from "@/components/Logo";
 import AnimatedFavicon from "@/components/AnimatedFavicon";
+import { defaultLanguage } from "@/lib/translations";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -77,7 +78,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang={defaultLanguage}>
       <body className="antialiased bg-[var(--background)] text-[var(--foreground)]">
         <AnimatedFavicon />
         <LanguageProvider>

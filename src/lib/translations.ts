@@ -1,5 +1,7 @@
 export type Language = 'en' | 'ru';
 
+export const defaultLanguage: Language = 'ru';
+
 export const translations = {
   en: {
     // Navigation
