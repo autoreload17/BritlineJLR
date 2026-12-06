@@ -15,6 +15,15 @@ const heroPhotos = [
 ];
 const heroPhotoStorageKey = "britline-home-hero-photo";
 
+const inquiryReasons = [
+  { value: 'maintenance', ru: 'Сделать ТО', en: 'Scheduled maintenance' },
+  { value: 'engine', ru: 'Ремонт двигателя', en: 'Engine repair' },
+  { value: 'suspension', ru: 'Ремонт подвески', en: 'Suspension repair' },
+  { value: 'electrical', ru: 'Ремонт электрики', en: 'Electrical repair' },
+  { value: 'software', ru: 'Обновление ПО', en: 'Software update' },
+  { value: 'other', ru: 'Другое', en: 'Other' },
+];
+
 // Keep the selected photo when React remounts the page within the same document.
 let documentHeroPhoto: string | undefined;
 
@@ -429,11 +438,20 @@ export default function Home() {
     connect: isRu ? 'Связаться с нами' : 'Connect with us',
     formTitle: isRu ? 'Нужна консультация по Jaguar Land Rover?' : 'Need a Jaguar Land Rover consultation?',
     formDesc: isRu ? 'Оставьте контакт и VIN — мы проверим комплектацию, подберем решение и согласуем удобное время визита.' : 'Leave your contact and VIN — we will check the specification, suggest the right solution and agree a convenient visit time.',
+    inquiryContact: isRu ? 'Телефон, email или ник в соцсети' : 'Phone, email or social media username',
+    inquiryContactExample: isRu ? 'Например, Telegram @username' : 'For example, Telegram @username',
+    inquiryReason: isRu ? 'Причина обращения' : 'Reason for contacting us',
+    inquiryReasonPrompt: isRu ? 'Выберите причину' : 'Select a reason',
+    inquiryDescription: isRu ? 'Краткое описание' : 'Brief description',
+    inquiryDescriptionPrompt: isRu ? 'Опишите, что нужно сделать или что беспокоит' : 'Describe the work you need or the issue you noticed',
   };
 
   const handleOfferSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fields = new FormData(e.currentTarget);
+    const selectedReason = fields.get("reason");
+    const reason = inquiryReasons.find(({ value }) => value === selectedReason);
+    const description = String(fields.get("description") ?? "").trim();
     setSubmitting(true);
 
     try {
@@ -441,6 +459,7 @@ export default function Home() {
         customerName: formData.name,
         vehicleVIN: String(fields.get("vin") ?? ""),
         contact: formData.contact,
+        ...(reason && { comment: `${reason[language]}\n${description}` }),
         items: [],
         total: "£0",
         vehicle: {
@@ -792,14 +811,46 @@ export default function Home() {
                 placeholder={t('vehicleVINNumber')}
                 required
               />
-              <input
-                type="text"
-                value={formData.contact}
-                onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                className="h-12 sm:h-12 lg:h-14 xl:h-16 rounded-lg border-2 border-[var(--border-color)] px-4 lg:px-6 xl:px-8 bg-white dark:bg-[var(--space-black)] text-base lg:text-lg xl:text-xl font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none transition-colors md:col-span-2"
-                placeholder={t('mobileNumberOrEmail')}
-                required
-              />
+              <label className="grid gap-2 md:col-span-2">
+                <span className="text-sm font-medium sm:text-base">{homeCopy.inquiryContact}</span>
+                <input
+                  type="text"
+                  value={formData.contact}
+                  onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                  className="h-12 min-w-0 rounded-lg border-2 border-[var(--border-color)] bg-white px-4 text-base font-medium transition-colors focus:border-[var(--accent-gold)] focus:outline-none dark:bg-[var(--space-black)] lg:h-14 lg:px-6 lg:text-lg xl:h-16 xl:px-8 xl:text-xl"
+                  placeholder={homeCopy.inquiryContactExample}
+                  maxLength={160}
+                  required
+                />
+              </label>
+              <label className="grid gap-2 md:col-span-2">
+                <span className="text-sm font-medium sm:text-base">{homeCopy.inquiryReason}</span>
+                <select
+                  name="reason"
+                  defaultValue=""
+                  className="h-12 min-w-0 rounded-lg border-2 border-[var(--border-color)] bg-white px-4 text-base font-medium transition-colors focus:border-[var(--accent-gold)] focus:outline-none dark:bg-[var(--space-black)] lg:h-14 lg:px-6 lg:text-lg xl:h-16 xl:px-8 xl:text-xl"
+                  required
+                >
+                  <option value="" disabled>{homeCopy.inquiryReasonPrompt}</option>
+                  {inquiryReasons.map((option) => (
+                    <option key={option.value} value={option.value}>{option[language]}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-2 md:col-span-2">
+                <span className="text-sm font-medium sm:text-base">{homeCopy.inquiryDescription}</span>
+                <textarea
+                  name="description"
+                  rows={3}
+                  maxLength={800}
+                  placeholder={homeCopy.inquiryDescriptionPrompt}
+                  onChange={({ currentTarget }) => {
+                    currentTarget.setCustomValidity(currentTarget.value.trim() ? "" : homeCopy.inquiryDescriptionPrompt);
+                  }}
+                  className="min-w-0 resize-y rounded-lg border-2 border-[var(--border-color)] bg-white px-4 py-3 text-base font-medium transition-colors focus:border-[var(--accent-gold)] focus:outline-none dark:bg-[var(--space-black)] lg:px-6 lg:text-lg xl:px-8 xl:text-xl"
+                  required
+                />
+              </label>
               <button
                 type="submit"
                 disabled={submitting}
