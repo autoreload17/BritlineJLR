@@ -529,45 +529,6 @@ body {
   }
 }
 
-/* Кастомный скроллбар для карусели "Топ заказов" */
-#top-orders-carousel {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.3) transparent;
-}
-
-#top-orders-carousel::-webkit-scrollbar {
-  height: 6px;
-}
-
-#top-orders-carousel::-webkit-scrollbar-track {
-  background: transparent;
-  border-radius: 10px;
-}
-
-#top-orders-carousel::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 10px;
-  transition: background 0.2s ease;
-}
-
-#top-orders-carousel::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.5);
-}
-
-@media (prefers-color-scheme: dark) {
-  #top-orders-carousel {
-    scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
-  }
-  
-  #top-orders-carousel::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.4);
-  }
-  
-  #top-orders-carousel::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.6);
-  }
-}
-
 /* Исправление проблемы с рендерингом текста на macOS/iMac в секции контактов */
 /* Решает проблему "рассыпающихся" букв при использовании backdrop-blur */
 .contacts-section {
