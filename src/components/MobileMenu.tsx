@@ -65,6 +65,7 @@ export default function MobileMenu() {
         className="lg:hidden flex flex-col gap-1.5 p-2 min-w-[44px] min-h-[44px] items-center justify-center"
         aria-label="Toggle menu"
         aria-expanded={isOpen}
+        aria-controls={isOpen ? "mobile-navigation" : undefined}
       >
         <span
           className={`block h-0.5 w-6 bg-current transition-all duration-300 ${
@@ -87,18 +88,13 @@ export default function MobileMenu() {
       {isOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+            aria-hidden="true"
+            className="fixed inset-x-0 bottom-0 top-14 z-40 bg-black/60 sm:top-16 lg:hidden"
             onClick={() => setIsOpen(false)}
           />
           <nav
-            className={`fixed top-14 sm:top-16 left-0 right-0 bg-white/80 dark:bg-[var(--space-black)]/80 backdrop-blur-xl border-b border-[var(--border-color)] z-50 lg:hidden transition-transform duration-300 ${
-              isOpen ? "translate-y-0" : "-translate-y-full"
-            }`}
-            style={{
-              WebkitBackdropFilter: 'saturate(180%) blur(24px)',
-              backdropFilter: 'saturate(180%) blur(24px)',
-            }}
-            onClick={(e) => e.stopPropagation()}
+            id="mobile-navigation"
+            className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-3.5rem-1px)] overflow-y-auto overscroll-contain border-b border-[var(--border-color)] bg-background sm:max-h-[calc(100dvh-4rem-1px)] lg:hidden"
           >
             <div className="container-padded mx-auto py-4 sm:py-5">
               <div className="flex flex-col gap-3 sm:gap-4">

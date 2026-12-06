@@ -72,6 +72,15 @@ body {
   }
 }
 
+@media (max-width: 63.999rem) {
+  header.glass:has(#mobile-navigation) {
+    z-index: 55;
+    background: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .container-padded {
   padding-left: clamp(16px, 5vw, 48px);
   padding-right: clamp(16px, 5vw, 48px);
