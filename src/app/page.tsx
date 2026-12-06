@@ -564,7 +564,7 @@ export default function Home() {
             title: 'Сервис и ремонт',
             description: 'Сервисное обслуживание, ремонт автоэлектрики, двигателя и подвески. Работаем с учётом регламентов и технических особенностей каждого автомобиля JLR.',
             details: ['Сервисное обслуживание', 'Ремонт автоэлектрики', 'Ремонт двигателя', 'Ремонт подвески'],
-            image: '/images/services/service-repair-range-rover-sv.jpg',
+            image: '/images/services/service-repair-jaguar-e-type.webp',
             link: '/contact',
           },
           {
@@ -588,7 +588,7 @@ export default function Home() {
             title: 'Service and repair',
             description: 'Scheduled maintenance, auto electrical, engine and suspension repair, carried out with the regulations and technical specifics of each JLR vehicle in mind.',
             details: ['Scheduled maintenance', 'Auto electrical repair', 'Engine repair', 'Suspension repair'],
-            image: '/images/services/service-repair-range-rover-sv.jpg',
+            image: '/images/services/service-repair-jaguar-e-type.webp',
             link: '/contact',
           },
           {
