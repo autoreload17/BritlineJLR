@@ -84,10 +84,7 @@ export default function RootLayout({
           <header className="sticky top-0 z-50 glass">
             <nav className="container-padded mx-auto flex h-14 sm:h-16 items-center justify-between px-3 sm:px-4 md:px-6 lg:px-8">
               <div className="header-brand-group shrink-0">
-                <div className="flex flex-col items-center logo-wrapper">
-                  <Logo />
-                  <div className="mt-1 mx-auto flex-shrink-0 logo-stripe" />
-                </div>
+                <Logo />
                 <div className="header-brand-logos" aria-label="JLR, Jaguar and Land Rover">
                   <Image src="/logos/jlr-modern.svg" alt="JLR" width={36} height={32} className="header-jlr-logo" priority />
                   <Image src="/logos/jaguar.png" alt="Jaguar" width={62} height={62} className="header-jaguar-logo" priority />

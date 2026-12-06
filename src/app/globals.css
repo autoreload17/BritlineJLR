@@ -128,46 +128,25 @@ body {
   }
 }
 
-/* Новый премиальный логотип с колесом - британский премиум стиль */
 .logo-container {
-  display: inline-flex;
-  align-items: baseline;
-  font-family: "Gill Sans Bold Italic", "Gill Sans", "Gill Sans MT", Calibri, sans-serif;
-  font-weight: bold;
-  font-style: italic;
-  color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
-  text-decoration: none;
   position: relative;
-  font-size: clamp(1rem, 2.8vw, 1.15rem);
-  letter-spacing: 0.12em;
-  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  /* Премиальное изысканное свечение - британский стиль */
-  text-shadow: 
-    0 0 2px rgba(0, 66, 37, 0.5),
-    0 0 4px rgba(0, 66, 37, 0.4),
-    0 0 6px rgba(0, 66, 37, 0.35),
-    0 0 10px rgba(0, 66, 37, 0.3),
-    0 0 15px rgba(0, 66, 37, 0.25),
-    0 0 20px rgba(0, 66, 37, 0.15),
-    0 1px 2px rgba(0, 0, 0, 0.3);
-  /* Анимация мерцания */
-  animation: ledFlicker 3s ease-in-out infinite;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  will-change: filter, transform;
-  font-stretch: condensed;
-  line-height: 1.2;
-  /* Выравнивание всех элементов по baseline */
-  vertical-align: baseline;
+  display: block;
+  flex: none;
+  width: clamp(8rem, 12vw, 9.5rem);
+  aspect-ratio: 240 / 53;
+  overflow: hidden;
 }
 
-.logo-text {
-  display: inline-flex;
-  align-items: baseline;
-  line-height: 1.2;
-  position: relative;
+.logo-image {
+  position: absolute;
+  /* Show the 240×53 wordmark at (53, 42) from the original 340×110 image. */
+  width: calc(340 * 100% / 240);
+  max-width: none;
+  height: auto;
+  left: calc(-53 * 100% / 240);
+  top: calc(-42 * 100% / 53);
+  filter: brightness(1.02);
+  mix-blend-mode: multiply;
 }
 
 .wheel-wrapper {
@@ -241,19 +220,6 @@ body {
   height: 0.85em !important;
 }
 
-.logo-container:hover {
-  text-shadow: 
-    0 0 3px rgba(0, 66, 37, 0.7),
-    0 0 6px rgba(0, 66, 37, 0.6),
-    0 0 9px rgba(0, 66, 37, 0.5),
-    0 0 14px rgba(0, 66, 37, 0.4),
-    0 0 20px rgba(0, 66, 37, 0.3),
-    0 0 28px rgba(0, 66, 37, 0.2),
-    0 1px 2px rgba(0, 0, 0, 0.4);
-  transform: scale(1.008);
-  letter-spacing: 0.13em;
-}
-
 .logo-container:hover .wheel {
   filter: 
     drop-shadow(0 0 3px rgba(0, 66, 37, 0.9)) 
@@ -268,19 +234,6 @@ body {
   text-shadow: 
     0 0 3px rgba(0, 66, 37, 0.6),
     0 0 6px rgba(0, 66, 37, 0.4);
-}
-
-/* Обертка для логотипа и линии */
-.logo-wrapper {
-  position: relative;
-}
-
-.logo-stripe {
-  min-width: 100%;
-  height: clamp(2px, 0.6vw, 3px);
-  border-radius: 2px;
-  background: linear-gradient(to right, rgba(0, 66, 37, 0.2) 0%, rgba(0, 66, 37, 0.7) 15%, #004225 35%, #004225 65%, rgba(0, 66, 37, 0.7) 85%, rgba(0, 66, 37, 0.2) 100%);
-  box-shadow: 0 0 15px rgba(0, 66, 37, 0.9), 0 0 8px rgba(0, 66, 37, 0.5);
 }
 
 .header-brand-group {
@@ -341,6 +294,11 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
+  .logo-image {
+    filter: brightness(1.02) grayscale(1) invert(1);
+    mix-blend-mode: screen;
+  }
+
   .header-jlr-logo {
     filter: invert(1) brightness(1.08);
   }
@@ -348,22 +306,6 @@ body {
 
 /* Для светлой темы */
 @media (prefers-color-scheme: light) {
-  .logo-container {
-    color: #ffffff;
-    -webkit-text-fill-color: #ffffff;
-    text-shadow: 
-      -0.5px -0.5px 1px rgba(0, 0, 0, 0.7),
-      0.5px -0.5px 1px rgba(0, 0, 0, 0.7),
-      -0.5px 0.5px 1px rgba(0, 0, 0, 0.7),
-      0.5px 0.5px 1px rgba(0, 0, 0, 0.7),
-      0 0 1.5px rgba(0, 0, 0, 0.8),
-      0 0 2px rgba(0, 66, 37, 0.4),
-      0 0 4px rgba(0, 66, 37, 0.35),
-      0 0 6px rgba(0, 66, 37, 0.3),
-      0 0 10px rgba(0, 66, 37, 0.25),
-      0 0 15px rgba(0, 66, 37, 0.15);
-  }
-  
   /* Черная обводка для JLR на белом фоне - такая же как у основного текста */
   .jlr-text {
     color: #ffffff;
@@ -379,20 +321,6 @@ body {
       0 0 6px rgba(0, 66, 37, 0.3),
       0 0 10px rgba(0, 66, 37, 0.25),
       0 0 15px rgba(0, 66, 37, 0.15);
-  }
-  
-  .logo-container:hover {
-    text-shadow: 
-      -0.5px -0.5px 1px rgba(0, 0, 0, 0.8),
-      0.5px -0.5px 1px rgba(0, 0, 0, 0.8),
-      -0.5px 0.5px 1px rgba(0, 0, 0, 0.8),
-      0.5px 0.5px 1px rgba(0, 0, 0, 0.8),
-      0 0 2px rgba(0, 0, 0, 0.9),
-      0 0 3px rgba(0, 66, 37, 0.6),
-      0 0 6px rgba(0, 66, 37, 0.5),
-      0 0 9px rgba(0, 66, 37, 0.4),
-      0 0 14px rgba(0, 66, 37, 0.3),
-      0 0 20px rgba(0, 66, 37, 0.2);
   }
   
   .logo-container:hover .jlr-text {
@@ -702,14 +630,4 @@ body {
   text-rendering: optimizeLegibility;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
-}
-
-
-/* Britline logo without JLR */
-.logo-container {
-  gap: 0 !important;
-}
-
-.logo-text {
-  margin-right: 0 !important;
 }
