@@ -579,7 +579,7 @@ export default function Home() {
             title: 'Дополнительные услуги',
             description: 'Дополнительные работы для комфортной и безопасной эксплуатации автомобиля — от ремонта рулевого управления до сезонного обслуживания.',
             details: ['Ремонт электрореек', 'Проточка тормозных дисков', 'Заправка кондиционера', 'Шиномонтаж'],
-            image: '/images/services/diagnostics-electric.jpeg',
+            image: '/images/services/additional-services-jaguar-f-pace-svr-wheel.webp',
             link: '/additional-services',
           },
         ]
@@ -603,7 +603,7 @@ export default function Home() {
             title: 'Additional services',
             description: 'Additional work for comfortable and safe vehicle operation, from electric steering rack repair to seasonal maintenance.',
             details: ['Electric steering rack repair', 'Brake disc resurfacing', 'Air conditioning recharge', 'Tyre service'],
-            image: '/images/services/diagnostics-electric.jpeg',
+            image: '/images/services/additional-services-jaguar-f-pace-svr-wheel.webp',
             link: '/additional-services',
           },
         ],
