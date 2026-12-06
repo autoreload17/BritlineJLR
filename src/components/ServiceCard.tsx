@@ -147,17 +147,10 @@ function ServiceCard({ option, brand, model, year, uniqueId }: ServiceCardProps)
             {t('inStock')}
           </div>
         )}
-        {status === "unavailable" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+        {isUnavailable && (
+          <div className="absolute inset-0 flex items-center justify-center bg-linear-to-b from-black/40 via-black/60 to-black/40 px-3 text-center">
             <div className="text-2xl font-bold text-white uppercase">
-              {t('unavailable')}
-            </div>
-          </div>
-        )}
-        {status === "coming-soon" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-            <div className="text-2xl font-bold text-white uppercase">
-              {t('comingSoon')}
+              {t(status === "unavailable" ? 'unavailable' : 'comingSoon')}
             </div>
           </div>
         )}

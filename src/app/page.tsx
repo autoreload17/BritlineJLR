@@ -241,7 +241,7 @@ function OurWorksSection() {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                     {work.images.length > 1 && (
-                      <div className="absolute top-2 right-2 bg-black/70 text-white text-xs sm:text-[10px] px-2.5 py-1.5 rounded-full backdrop-blur-md font-semibold shadow-lg">
+                      <div className="absolute top-2 right-2 bg-black/80 text-white text-xs px-2.5 py-1.5 rounded-full font-semibold tabular-nums shadow-lg">
                         +{work.images.length - 1}
                       </div>
                     )}
@@ -307,7 +307,7 @@ function OurWorksSection() {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   {work.images.length > 1 && (
-                    <div className="absolute top-2 right-2 bg-black/70 text-white text-xs px-2.5 py-1.5 rounded-full backdrop-blur-md font-semibold shadow-lg">
+                    <div className="absolute top-2 right-2 bg-black/80 text-white text-xs px-2.5 py-1.5 rounded-full font-semibold tabular-nums shadow-lg">
                       +{work.images.length - 1}
                     </div>
                   )}
@@ -383,7 +383,6 @@ export default function Home() {
             description: 'Программирование электронных модулей, активация заводских функций и интеграция оригинальных опций с корректной логикой работы.',
             details: ['Обновление ПО', 'Программирование блоков', 'Активация функций', 'Retrofit и оригинальные опции'],
             image: '/images/services/programming-retrofit-range-rover-interior.webp',
-            imageOverlay: 'via-black/70 via-[65%]',
             link: '/retrofits',
           },
           {
@@ -407,7 +406,6 @@ export default function Home() {
             description: 'Electronic module programming, factory feature activation and integration of genuine options with correct system logic.',
             details: ['Software updates', 'Module programming', 'Feature activation', 'Retrofit and genuine options'],
             image: '/images/services/programming-retrofit-range-rover-interior.webp',
-            imageOverlay: 'via-black/70 via-[65%]',
             link: '/retrofits',
           },
           {
@@ -510,7 +508,7 @@ export default function Home() {
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-b from-black/75 via-black/65 via-70% to-black/25 lg:bg-linear-to-r lg:from-black/80 lg:via-65% lg:to-black/20"
+          className="pointer-events-none absolute inset-0 z-[1] bg-linear-to-b from-black/80 via-black/75 via-70% to-black/35 lg:bg-linear-to-r lg:from-black/85 lg:via-65% lg:to-black/25"
         />
 
         {/* Content */}
@@ -530,7 +528,7 @@ export default function Home() {
             </a>
             <a
               href="#contacts"
-              className="h-12 sm:h-11 px-6 sm:px-5 rounded-full border-2 border-white/30 bg-white/10 backdrop-blur text-base sm:text-sm font-semibold inline-flex items-center justify-center min-h-[44px] sm:min-h-0 hover:bg-white/20 active:scale-95 transition-all"
+              className="h-12 sm:h-11 px-6 sm:px-5 rounded-full border-2 border-white/40 bg-black/30 text-base sm:text-sm font-semibold inline-flex items-center justify-center min-h-[44px] sm:min-h-0 hover:bg-black/50 active:scale-95 transition-all"
             >
               {homeCopy.contactTitle}
             </a>
@@ -553,7 +551,7 @@ export default function Home() {
             <Link
               key={service.title}
               href={service.link}
-              className="group relative min-h-[460px] sm:min-h-[520px] rounded-3xl overflow-hidden border border-white/10 bg-[var(--space-black)] text-white shadow-xl hover:shadow-2xl transition-all duration-500"
+              className="group relative flex min-h-[460px] flex-col justify-end rounded-3xl overflow-hidden border border-white/10 bg-[var(--space-black)] text-white shadow-xl hover:shadow-2xl transition-all duration-500 sm:min-h-[520px]"
             >
               <Image
                 src={service.image}
@@ -563,20 +561,20 @@ export default function Home() {
                 sizes="(max-width: 1024px) 100vw, 33vw"
                 unoptimized
               />
-              <div className={`absolute inset-0 bg-gradient-to-t from-black to-black/5 ${service.imageOverlay ?? 'via-black/45'}`} />
-              <div className="absolute inset-x-0 bottom-0 p-6 sm:p-7 flex flex-col">
-                <div className="text-xs tracking-[0.22em] uppercase text-white/55 mb-3">0{index + 1}</div>
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-t from-black/95 via-black/75 via-70% to-black/15" />
+              <div className="relative p-6 sm:p-7 flex flex-col">
+                <div className="text-xs tracking-[0.22em] uppercase text-white/80 mb-3">0{index + 1}</div>
                 <h3 className="text-2xl font-semibold mb-3 leading-tight">{service.title}</h3>
-                <p className="text-sm text-zinc-300 leading-relaxed mb-5">{service.description}</p>
+                <p className="text-sm text-zinc-100 leading-relaxed mb-5">{service.description}</p>
                 <div className="space-y-2 mb-6">
                   {service.details.map((detail) => (
-                    <div key={detail} className="flex items-center gap-3 text-sm text-white/90">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-gold)] flex-shrink-0" />
+                    <div key={detail} className="flex items-center gap-3 text-sm text-white">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 flex-shrink-0" />
                       <span>{detail}</span>
                     </div>
                   ))}
                 </div>
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-white group-hover:text-[var(--accent-gold)] transition-colors">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-white group-hover:text-emerald-200 group-focus-visible:text-emerald-200 transition-colors">
                   {t('goToServices')} <span aria-hidden="true">→</span>
                 </span>
               </div>

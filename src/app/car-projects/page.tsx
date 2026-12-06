@@ -245,7 +245,7 @@ export default function CarProjectsPage() {
               )}
 
               {/* Image Counter */}
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-[101] text-white text-sm sm:text-base bg-black/50 px-4 py-2 rounded-full">
+              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-[101] text-white text-sm sm:text-base font-medium tabular-nums bg-black/75 px-4 py-2 rounded-full">
                 {selectedImageIndex + 1} / {allImages.length}
               </div>
 

@@ -126,7 +126,7 @@ export default function OurWorksPage() {
                         unoptimized
                       />
                       {work.images.length > 1 && (
-                        <div className="absolute top-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded backdrop-blur-sm">
+                        <div className="absolute top-2 right-2 bg-black/75 text-white text-xs font-semibold tabular-nums px-2 py-1 rounded">
                           +{work.images.length - 1}
                         </div>
                       )}
