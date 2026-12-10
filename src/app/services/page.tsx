@@ -1,3 +1,11 @@
+import type { Metadata } from "next";
+import { createPageMetadata } from "@/lib/siteMetadata";
+
+export const metadata: Metadata = {
+  ...createPageMetadata("/services", "Каталог услуг", "Каталог услуг сервиса Britline Centr."),
+  robots: { index: false, follow: true },
+};
+
 export default function ServicesPage() {
   return (
     <section className="container-padded mx-auto max-w-6xl py-16">

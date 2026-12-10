@@ -1,8 +1,12 @@
 export const dynamic = "force-dynamic";
+import type { Metadata } from "next";
+import { cache } from "react";
 import ServicesPageClient from '@/components/ServicesPageClient';
 import NoServicesFound from '@/components/NoServicesFound';
 import { hideDemoServices } from '@/lib/publicCatalog';
+import { createPageMetadata } from '@/lib/siteMetadata';
 import { getStorageData } from '@/lib/storage';
+import { vehiclesData } from '@/data/vehicles';
 
 type ServiceOption = {
   title: string;
@@ -50,18 +54,16 @@ function normalizeUrlParam(param: string): string {
   }
 }
 
-export default async function ServiceCatalogPage({ params }: { params: Promise<{ brand: string, model: string, year: string }> }) {
-  const rawParams = await params;
-  
+const getCatalog = cache(async (rawBrand: string, rawModel: string, rawYear: string) => {
   // Normalize URL parameters to match stored data format
-  const brand = normalizeUrlParam(rawParams.brand);
-  const model = normalizeUrlParam(rawParams.model);
+  const brand = normalizeUrlParam(rawBrand);
+  const model = normalizeUrlParam(rawModel);
   // Decode year from URL (e.g., "2021%2B" -> "2021+") and trim
   let year: string;
   try {
-    year = decodeURIComponent(rawParams.year).trim();
+    year = decodeURIComponent(rawYear).trim();
   } catch {
-    year = rawParams.year.trim();
+    year = rawYear.trim();
   }
   
   const servicesData = await getServices();
@@ -167,7 +169,35 @@ export default async function ServiceCatalogPage({ params }: { params: Promise<{
     }
   }
   
-  if (!categoriesData || Object.keys(categoriesData).length === 0) {
+  return { brand, model, year, categoriesData };
+});
+
+type CatalogPageProps = { params: Promise<{ brand: string; model: string; year: string }> };
+
+export async function generateMetadata({ params }: CatalogPageProps): Promise<Metadata> {
+  const rawParams = await params;
+  const { brand, model, year, categoriesData } = await getCatalog(rawParams.brand, rawParams.model, rawParams.year);
+  const path = `/services/${[brand || rawParams.brand, model || rawParams.model, year || rawParams.year].map(encodeURIComponent).join("/")}`;
+
+  if (!Object.keys(categoriesData).length) {
+    return {
+      ...createPageMetadata(path, "Услуги по модели", "Уточните в Britline Centr, какие работы доступны для вашего Jaguar или Land Rover."),
+      robots: { index: false, follow: true },
+    };
+  }
+
+  const vehicle = vehiclesData.find((vehicle) => vehicle.brand === brand && normalizeUrlParam(vehicle.value) === model);
+  const brandName = brand === "land-rover" ? "Land Rover" : brand === "jaguar" ? "Jaguar" : brand.replace(/-/g, " ");
+  const vehicleName = `${brandName} ${vehicle?.title ?? model.replace(/-/g, " ")} ${year}`;
+
+  return createPageMetadata(path, `Услуги для ${vehicleName}`, `Доступные работы и опции для ${vehicleName} в сервисе Britline Centr.`);
+}
+
+export default async function ServiceCatalogPage({ params }: CatalogPageProps) {
+  const rawParams = await params;
+  const { brand, model, year, categoriesData } = await getCatalog(rawParams.brand, rawParams.model, rawParams.year);
+
+  if (!Object.keys(categoriesData).length) {
     return <NoServicesFound />;
   }
   return (

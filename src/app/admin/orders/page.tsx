@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -36,11 +36,12 @@ type Vehicle = {
 };
 
 export default function OrdersAdminPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [orders, setOrders] = useState<Order[]>([]);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0); // Force re-render key
+  const [loadFailed, setLoadFailed] = useState(false);
+  const requestVersion = useRef(0);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
 
   useEffect(() => {
@@ -65,37 +66,22 @@ export default function OrdersAdminPage() {
   }, []);
 
   const loadOrders = async (showLoading = true) => {
+    const version = ++requestVersion.current;
+    if (showLoading) setLoading(true);
+
     try {
-      if (showLoading) {
-        setLoading(true);
+      const response = await fetch("/api/admin/orders", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data)) throw new Error("Invalid orders response");
+
+      if (version === requestVersion.current) {
+        setOrders(data);
+        setLoadFailed(false);
       }
-      const res = await fetch("/api/admin/orders");
-      const data = await res.json();
-      const ordersArray = Array.isArray(data) ? data : [];
-      
-      // Only update if data actually changed
-      setOrders(prevOrders => {
-        const prevIds = prevOrders.map(o => o.id).sort().join(',');
-        const newIds = ordersArray.map(o => o.id).sort().join(',');
-        if (prevIds !== newIds) {
-          setRefreshKey(prev => prev + 1);
-          return ordersArray;
-        }
-        return prevOrders;
-      });
-      
-      return ordersArray;
-    } catch (error) {
-      console.error("Failed to load orders:", error);
-      if (showLoading) {
-        setOrders([]);
-        setRefreshKey(prev => prev + 1);
-      }
-      return [];
+    } catch {
+      if (version === requestVersion.current) setLoadFailed(true);
     } finally {
-      if (showLoading) {
-        setLoading(false);
-      }
+      if (version === requestVersion.current) setLoading(false);
     }
   };
 
@@ -223,7 +209,16 @@ export default function OrdersAdminPage() {
         </button>
       </div>
 
-      {filteredOrders.length === 0 ? (
+      {loadFailed && (
+        <div role="status" className="mb-6 rounded-lg border border-red-700/30 p-3 text-sm text-red-700 dark:text-red-300">
+          <p>{language === "ru" ? "Не удалось обновить список заявок" : "Could not refresh the orders list"}</p>
+          <button type="button" className="mt-2 font-medium underline" onClick={() => loadOrders()}>
+            {language === "ru" ? "Повторить" : "Try again"}
+          </button>
+        </div>
+      )}
+
+      {filteredOrders.length === 0 ? !loadFailed && (
         <div className="text-center py-12">
           <p className="text-zinc-500 mb-4">
             {orders.length === 0 ? t('noOrdersYet') : `${t('noOrdersWithStatus')} "${t(statusFilter)}"`}
@@ -235,9 +230,9 @@ export default function OrdersAdminPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-4" key={refreshKey}>
+        <div className="space-y-4">
           {filteredOrders.map((order) => (
-            <div key={`${order.id}-${refreshKey}`} className="rounded-2xl border-2 border-[var(--border-color)] p-4 sm:p-6">
+            <div key={order.id} className="rounded-2xl border-2 border-[var(--border-color)] p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
                 <div className="flex-1">
                   <div className="font-semibold text-base sm:text-lg">{t('orderNumber')}{order.id}</div>
@@ -293,7 +288,6 @@ export default function OrdersAdminPage() {
                         if (res.ok) {
                           // Optimistically remove the order from UI
                           setOrders(prevOrders => prevOrders.filter(o => o.id !== order.id));
-                          setRefreshKey(prev => prev + 1);
                           // Then reload to ensure consistency
                           await loadOrders();
                         } else {

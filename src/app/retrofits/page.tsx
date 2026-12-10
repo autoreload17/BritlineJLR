@@ -60,9 +60,9 @@ export default function RetrofitsPage() {
     <div className="bg-[var(--background)] text-[var(--foreground)]">
       <section className="container-padded mx-auto max-w-6xl px-4 py-14 sm:py-20 lg:py-24">
         <div className="max-w-4xl">
-          <p className="mb-3 text-sm uppercase tracking-[0.2em] text-[var(--accent-gold)]">Britline centr</p>
+          <p className="mb-3 text-sm uppercase tracking-[0.2em] text-[var(--accent-gold)] dark:text-emerald-300">Britline centr</p>
           <h1
-            className="text-[clamp(2.35rem,5vw,4.5rem)] font-bold uppercase leading-[1.02] tracking-tight"
+            className="text-[clamp(1.375rem,6.5vw,2.35rem)] font-bold uppercase leading-[1.08] tracking-tight [overflow-wrap:anywhere] sm:text-[clamp(2.35rem,5vw,4.5rem)] sm:leading-[1.02]"
             style={{ textWrap: "balance" }}
           >
             {isRu ? "Программирование и восстановление" : "Programming and recovery"}
@@ -93,7 +93,7 @@ export default function RetrofitsPage() {
                 />
               </div>
               <div className="p-6 sm:p-7">
-                <div className="mb-3 text-xs tracking-[0.2em] text-[var(--accent-gold)]">{service.number}</div>
+                <div className="mb-3 text-xs tracking-[0.2em] text-[var(--accent-gold)] dark:text-emerald-300">{service.number}</div>
                 <h2 className="mb-3 text-2xl font-semibold leading-tight">{service.title}</h2>
                 <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">{service.text}</p>
               </div>
@@ -106,7 +106,7 @@ export default function RetrofitsPage() {
         <article className="mb-6 rounded-3xl bg-[var(--space-black)] p-7 text-white shadow-xl sm:p-9 lg:p-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1.2fr_1fr] lg:items-start">
             <div>
-              <p className="mb-3 text-xs uppercase tracking-[0.2em] text-[var(--accent-gold)]">
+              <p className="mb-3 text-xs uppercase tracking-[0.2em] text-emerald-300">
                 {isRu ? "Программные работы" : "Software services"}
               </p>
               <h2 className="mb-4 text-3xl font-semibold leading-tight sm:text-4xl">
@@ -125,7 +125,7 @@ export default function RetrofitsPage() {
                 : ["Software updates", "Hidden feature activation", "Control module programming", "Retrofit and genuine options"]
               ).map((item) => (
                 <li key={item} className="flex items-start gap-3">
-                  <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-[var(--accent-gold)]" />
+                  <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-emerald-300" />
                   <span>{item}</span>
                 </li>
               ))}

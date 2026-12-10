@@ -12,13 +12,12 @@ import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "@/components/SocialIc
 import Logo from "@/components/Logo";
 import AnimatedFavicon from "@/components/AnimatedFavicon";
 import { defaultLanguage } from "@/lib/translations";
+import { getPublicPageMetadata, siteOrigin } from "@/lib/siteMetadata";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Britline Centr",
-  description:
-    "Britline Centr — специализированный сервис Jaguar Land Rover в Минске. Диагностика, программирование блоков, активация скрытых функций, retrofit, установка оригинальных опций и обслуживание JLR на уровне официального дилера.",
-  metadataBase: new URL("https://www.britline-jlr.com"),
+  ...getPublicPageMetadata("/"),
+  metadataBase: new URL(siteOrigin),
   icons: { 
     icon: [
       { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
@@ -32,33 +31,6 @@ export const metadata: Metadata = {
     ]
   },
   manifest: "/manifest.webmanifest",
-  alternates: {
-    canonical: "https://www.britline-jlr.com",
-  },
-  openGraph: {
-    title: "Britline Centr",
-    description:
-      "Britline Centr — специализированный сервис Jaguar Land Rover в Минске. Диагностика, программирование блоков, активация скрытых функций, retrofit, установка оригинальных опций и обслуживание JLR на уровне официального дилера.",
-    url: "https://www.britline-jlr.com",
-    siteName: "Britline Centr",
-    locale: "ru_RU",
-    type: "website",
-    images: [
-      {
-        url: "https://www.britline-jlr.com/logos/land-rover.png",
-        width: 1200,
-        height: 630,
-        alt: "Britline Centr",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Britline Centr",
-    description:
-      "Britline Centr — специализированный сервис Jaguar Land Rover в Минске. Диагностика, программирование блоков, retrofit и обслуживание JLR.",
-    images: ["https://www.britline-jlr.com/logos/land-rover.png"],
-  },
   robots: {
     index: true,
     follow: true,

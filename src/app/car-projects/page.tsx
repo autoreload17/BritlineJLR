@@ -1,280 +1,237 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardEvent, TouchEvent } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
 
-type CarProject = {
-  id: string;
-  images: string[]; // Array of image paths
-  order: number;
-  createdAt: string;
-};
+type GalleryState =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "loaded"; images: string[] };
 
 export default function CarProjectsPage() {
-  const { t } = useLanguage();
-  const [projects, setProjects] = useState<CarProject[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { language, t } = useLanguage();
+  const isRu = language === "ru";
+  const [gallery, setGallery] = useState<GalleryState>({ status: "loading" });
   const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
-  const [allImages, setAllImages] = useState<string[]>([]);
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const swipeStart = useRef<number | null>(null);
+  const images = gallery.status === "loaded" ? gallery.images : [];
+  const isGalleryOpen = selectedImageIndex !== null;
 
   useEffect(() => {
-    loadProjects();
-    
-    // Cleanup: restore body scroll on unmount
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, []);
+    const controller = new AbortController();
 
-  const loadProjects = async () => {
-    try {
-      const res = await fetch("/api/admin/car-projects");
-      const data = await res.json();
-      const projectsArray = Array.isArray(data) ? data : [];
-      setProjects(projectsArray);
-      
-      // Flatten all images from all projects into a single array
-      const images: string[] = [];
-      projectsArray.forEach((project: CarProject) => {
-        if (project.images && project.images.length > 0) {
-          images.push(...project.images);
-        }
-      });
-      setAllImages(images);
-    } catch (error) {
-      console.error("Failed to load car projects:", error);
-      setProjects([]);
-      setAllImages([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    async function loadGallery() {
+      try {
+        const response = await fetch("/api/admin/car-projects", { signal: controller.signal });
+        if (!response.ok) throw new Error(`Gallery returned status ${response.status}`);
 
-  const openGallery = useCallback((imageIndex: number) => {
-    setSelectedImageIndex(imageIndex);
-    // Prevent body scroll when gallery is open
-    document.body.style.overflow = 'hidden';
-  }, []);
+        const projects: unknown = await response.json();
+        if (!Array.isArray(projects)) throw new Error("Invalid gallery response");
+        const images = projects.flatMap((project: { images?: unknown } | null) => {
+          const files = project?.images;
+          return Array.isArray(files)
+            ? files.filter((file): file is string => typeof file === "string" && file.trim() !== "")
+            : [];
+        });
 
-  const closeGallery = useCallback(() => {
-    setSelectedImageIndex(null);
-    document.body.style.overflow = 'unset';
-  }, []);
-
-  const nextImage = useCallback(() => {
-    if (selectedImageIndex !== null && selectedImageIndex < allImages.length - 1) {
-      setSelectedImageIndex(selectedImageIndex + 1);
-    }
-  }, [selectedImageIndex, allImages.length]);
-
-  const prevImage = useCallback(() => {
-    if (selectedImageIndex !== null && selectedImageIndex > 0) {
-      setSelectedImageIndex(selectedImageIndex - 1);
-    }
-  }, [selectedImageIndex]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    if (selectedImageIndex === null) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeGallery();
-      } else if (e.key === 'ArrowRight' && selectedImageIndex < allImages.length - 1) {
-        setSelectedImageIndex(selectedImageIndex + 1);
-      } else if (e.key === 'ArrowLeft' && selectedImageIndex > 0) {
-        setSelectedImageIndex(selectedImageIndex - 1);
+        if (!controller.signal.aborted) setGallery({ status: "loaded", images });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load car projects:", error);
+        setGallery({ status: "error" });
       }
+    }
+
+    void loadGallery();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!isGalleryOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
     };
+  }, [isGalleryOpen]);
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedImageIndex, allImages.length, closeGallery]);
+  function openGallery(index: number, opener: HTMLButtonElement) {
+    const dialog = dialogRef.current;
+    if (!dialog || dialog.open) return;
 
-  // Touch gestures for mobile
-  const minSwipeDistance = 50;
+    openerRef.current = opener;
+    setSelectedImageIndex(index);
+    dialog.showModal();
+    closeButtonRef.current?.focus();
+  }
 
-  const onTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
+  function closeGallery() {
+    dialogRef.current?.close();
+  }
 
-  const onTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
+  function restoreGalleryFocus() {
+    setSelectedImageIndex(null);
+    openerRef.current?.focus({ preventScroll: true });
+    openerRef.current = null;
+  }
 
-  const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    
-    const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
+  function changeImage(step: number) {
+    setSelectedImageIndex((current) => {
+      if (current === null) return current;
+      const next = current + step;
+      return next >= 0 && next < images.length ? next : current;
+    });
+  }
 
-    if (isLeftSwipe) {
-      nextImage();
+  function handleGalleryKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key === "Tab") {
+      const buttons = event.currentTarget.querySelectorAll("button");
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+      return;
     }
-    if (isRightSwipe) {
-      prevImage();
+
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      changeImage(event.key === "ArrowRight" ? 1 : -1);
     }
-  };
-  
+  }
+
+  function handleSwipeEnd(event: TouchEvent<HTMLDialogElement>) {
+    const start = swipeStart.current;
+    const end = event.changedTouches[0]?.clientX;
+    swipeStart.current = null;
+    if (start === null || end === undefined) return;
+
+    const distance = start - end;
+    if (Math.abs(distance) > 50) changeImage(distance > 0 ? 1 : -1);
+  }
+
   return (
     <section className="container-padded mx-auto max-w-6xl py-16">
-      <h1 className="text-4xl font-semibold tracking-tight">{t('carProjects').replace('CAR PROJECTS', 'Car Projects').replace('ПРОЕКТЫ', 'Проекты')}</h1>
-      
-      {loading ? (
-        <div className="mt-10 flex items-center justify-center py-20">
+      <h1 className="text-4xl font-semibold tracking-tight">{isRu ? "Проекты" : "Car Projects"}</h1>
+
+      {gallery.status === "loading" ? (
+        <div role="status" className="mt-10 flex items-center justify-center py-20">
           <div className="text-center">
-            <div className="inline-block w-8 h-8 border-4 border-[var(--accent-gold)] border-t-transparent rounded-full animate-spin mb-4"></div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">{t('loading')}</p>
+            <div className="mb-4 inline-block size-8 animate-spin rounded-full border-4 border-[var(--accent-gold)] border-t-transparent dark:border-emerald-300 dark:border-t-transparent" />
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">{t("loading")}</p>
           </div>
         </div>
-      ) : projects.length === 0 ? (
-        <div className="mt-10 text-center text-zinc-600 dark:text-zinc-400">
-          <p className="mb-4">{t('galleryComingSoon')}</p>
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-3 gap-6">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <div key={i} className="aspect-video rounded-xl bg-silver/20" />
-            ))}
-          </div>
-        </div>
+      ) : gallery.status === "error" ? (
+        <p role="alert" className="mt-10 text-center text-zinc-600 dark:text-zinc-400">
+          {isRu ? "Не удалось загрузить фотографии. Обновите страницу, чтобы попробовать снова." : "Could not load the photos. Reload the page to try again."}
+        </p>
+      ) : images.length === 0 ? (
+        <p className="mt-10 text-center text-zinc-600 dark:text-zinc-400">{t("galleryComingSoon")}</p>
       ) : (
-        <>
-          <div className="mt-10 grid grid-cols-2 md:grid-cols-3 gap-6">
-            {allImages.map((image, index) => (
-              <div
-                key={`image-${index}`}
-                onClick={() => openGallery(index)}
-                className="rounded-xl border border-[var(--border-color)] overflow-hidden hover:shadow-lg transition-all cursor-pointer group"
-              >
-                <div className="relative aspect-video bg-silver/20 dark:bg-zinc-800/30">
-                  <Image
-                    src={image}
-                    alt={`Car project image ${index + 1}`}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    unoptimized
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Fullscreen Gallery Modal */}
-          {selectedImageIndex !== null && (
-            <div
-              className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-4"
-              onClick={closeGallery}
-              onTouchStart={onTouchStart}
-              onTouchMove={onTouchMove}
-              onTouchEnd={onTouchEnd}
+        <div className="mt-10 grid grid-cols-2 gap-6 md:grid-cols-3">
+          {images.map((image, index) => (
+            <button
+              key={`${image}-${index}`}
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={isRu ? `Открыть фото проекта ${index + 1}` : `Open project photo ${index + 1}`}
+              onClick={(event) => openGallery(index, event.currentTarget)}
+              className="group block w-full cursor-pointer overflow-hidden rounded-xl border border-[var(--border-color)] transition-shadow hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-gold)] dark:focus-visible:outline-emerald-300"
             >
-              {/* Close Button */}
-              <button
-                onClick={closeGallery}
-                className="absolute top-4 right-4 z-[101] text-white hover:text-[var(--accent-gold)] transition-colors p-2"
-                aria-label="Close gallery"
-              >
-                <svg
-                  className="w-8 h-8 sm:w-10 sm:h-10"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-
-              {/* Previous Button */}
-              {selectedImageIndex > 0 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    prevImage();
-                  }}
-                  className="absolute left-2 sm:left-4 z-[101] text-white hover:text-[var(--accent-gold)] transition-colors p-2 sm:p-4 bg-black/50 rounded-full"
-                  aria-label="Previous image"
-                >
-                  <svg
-                    className="w-6 h-6 sm:w-8 sm:h-8"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M15 19l-7-7 7-7"
-                    />
-                  </svg>
-                </button>
-              )}
-
-              {/* Next Button */}
-              {selectedImageIndex < allImages.length - 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    nextImage();
-                  }}
-                  className="absolute right-2 sm:right-4 z-[101] text-white hover:text-[var(--accent-gold)] transition-colors p-2 sm:p-4 bg-black/50 rounded-full"
-                  aria-label="Next image"
-                >
-                  <svg
-                    className="w-6 h-6 sm:w-8 sm:h-8"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 5l7 7-7 7"
-                    />
-                  </svg>
-                </button>
-              )}
-
-              {/* Image Counter */}
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-[101] text-white text-sm sm:text-base font-medium tabular-nums bg-black/75 px-4 py-2 rounded-full">
-                {selectedImageIndex + 1} / {allImages.length}
-              </div>
-
-              {/* Image Container */}
-              <div
-                className="relative w-full h-full flex items-center justify-center max-w-7xl max-h-full"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="relative w-full h-full flex items-center justify-center">
-                  <Image
-                    src={allImages[selectedImageIndex]}
-                    alt={`Car project image ${selectedImageIndex + 1}`}
-                    fill
-                    className="object-contain p-4 sm:p-8"
-                    unoptimized
-                    priority
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-        </>
+              <span className="relative block aspect-video bg-zinc-100 dark:bg-zinc-800/30">
+                <Image
+                  src={image}
+                  alt=""
+                  fill
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  unoptimized
+                />
+              </span>
+            </button>
+          ))}
+        </div>
       )}
+
+      <dialog
+        ref={dialogRef}
+        aria-label={isRu ? "Галерея проектов" : "Project gallery"}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-black/95 p-4 text-white backdrop:bg-black/50"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) closeGallery();
+        }}
+        onClose={restoreGalleryFocus}
+        onKeyDown={handleGalleryKeyDown}
+        onTouchStart={(event) => {
+          swipeStart.current = event.touches.length === 1 ? event.touches[0].clientX : null;
+        }}
+        onTouchEnd={handleSwipeEnd}
+        onTouchCancel={() => { swipeStart.current = null; }}
+      >
+        <button
+          ref={closeButtonRef}
+          type="button"
+          onClick={closeGallery}
+          className="absolute right-4 top-4 z-10 rounded-full bg-black/60 p-2 hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-white"
+          aria-label={isRu ? "Закрыть галерею" : "Close gallery"}
+        >
+          <svg className="size-8 sm:size-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        {selectedImageIndex !== null && (
+          <>
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label={isRu ? "Предыдущее фото" : "Previous photo"}
+                  aria-disabled={selectedImageIndex === 0}
+                  onClick={() => changeImage(-1)}
+                  className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/60 p-3 hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-white aria-disabled:opacity-40 sm:left-4 sm:p-4"
+                >
+                  <svg className="size-6 sm:size-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  aria-label={isRu ? "Следующее фото" : "Next photo"}
+                  aria-disabled={selectedImageIndex === images.length - 1}
+                  onClick={() => changeImage(1)}
+                  className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/60 p-3 hover:text-emerald-300 focus-visible:outline-2 focus-visible:outline-white aria-disabled:opacity-40 sm:right-4 sm:p-4"
+                >
+                  <svg className="size-6 sm:size-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </button>
+              </>
+            )}
+
+            <div aria-live="polite" className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/75 px-4 py-2 text-sm font-medium tabular-nums sm:text-base">
+              {selectedImageIndex + 1} / {images.length}
+            </div>
+
+            <div className="relative mx-auto h-full w-full max-w-7xl">
+              <Image
+                src={images[selectedImageIndex]}
+                alt={isRu ? `Фото проекта ${selectedImageIndex + 1}` : `Project photo ${selectedImageIndex + 1}`}
+                fill
+                className="object-contain p-4 sm:p-8"
+                unoptimized
+                priority
+              />
+            </div>
+          </>
+        )}
+      </dialog>
     </section>
   );
 }
-
-
-
-
-
-

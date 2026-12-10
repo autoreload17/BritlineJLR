@@ -2,11 +2,12 @@
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import Image from "next/image";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { TelegramIcon, InstagramIcon, WhatsAppIcon } from "@/components/SocialIcons";
 import BrandLogos from "@/components/BrandLogos";
 import { ContactMap, ContactPhones } from "@/components/ContactOptions";
+import { inquiryReasons } from "@/lib/consultation";
 
 const heroPhotos = [
   "/hero/range-rover-gt-exterior.webp",
@@ -14,15 +15,6 @@ const heroPhotos = [
   "/hero/range-rover-gt-chamber.webp",
 ];
 const heroPhotoStorageKey = "britline-home-hero-photo";
-
-const inquiryReasons = [
-  { value: 'maintenance', ru: 'Сделать ТО', en: 'Scheduled maintenance' },
-  { value: 'engine', ru: 'Ремонт двигателя', en: 'Engine repair' },
-  { value: 'suspension', ru: 'Ремонт подвески', en: 'Suspension repair' },
-  { value: 'electrical', ru: 'Ремонт электрики', en: 'Electrical repair' },
-  { value: 'software', ru: 'Обновление ПО', en: 'Software update' },
-  { value: 'other', ru: 'Другое', en: 'Other' },
-];
 
 const inquiryFieldClassName = "min-w-0 w-full rounded-lg border border-[var(--border-color)] bg-white px-3 text-base transition-colors focus:border-[var(--accent-gold)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)] dark:bg-[var(--space-black)]";
 const contactSocialLinks = [
@@ -170,7 +162,7 @@ function OurWorksSection() {
       <section className="container-padded mx-auto max-w-6xl py-12 sm:py-16 px-4">
         <div className="flex items-center justify-between mb-6 sm:mb-8">
           <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-900 dark:text-white">{t('ourWorks').replace('OUR WORKS', 'Our works').replace('НАШИ РАБОТЫ', 'Наши работы')}</h2>
-          <Link href="/our-works" className="text-sm sm:text-base text-[var(--accent-gold)] hover:underline font-medium whitespace-nowrap ml-4">
+          <Link href="/our-works" className="text-sm sm:text-base text-[var(--accent-gold)] hover:underline font-medium whitespace-nowrap ml-4 dark:text-emerald-300">
             {t('seeAll')}
           </Link>
         </div>
@@ -214,7 +206,7 @@ function OurWorksSection() {
     <section className="container-padded mx-auto max-w-6xl py-12 sm:py-16 px-4">
       <div className="flex items-center justify-between mb-6 sm:mb-8">
         <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-900 dark:text-white">{t('ourWorks').replace('OUR WORKS', 'Our works').replace('НАШИ РАБОТЫ', 'Наши работы')}</h2>
-        <Link href="/our-works" className="text-sm sm:text-base text-[var(--accent-gold)] hover:underline font-medium whitespace-nowrap ml-4">
+        <Link href="/our-works" className="text-sm sm:text-base text-[var(--accent-gold)] hover:underline font-medium whitespace-nowrap ml-4 dark:text-emerald-300">
           {t('seeAll')}
         </Link>
       </div>
@@ -339,6 +331,9 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [heroPhoto, setHeroPhoto] = useState(documentHeroPhoto);
   const [submitting, setSubmitting] = useState(false);
+  const [inquiryStatus, setInquiryStatus] = useState<"sent" | "error" | null>(null);
+  const submissionPending = useRef(false);
+  const previousSubmission = useRef<{ fields: string; key: string } | null>(null);
 
   // Read browser storage after hydration.
   useEffect(() => {
@@ -445,47 +440,43 @@ export default function Home() {
     inquirySubmit: isRu ? 'Отправить' : 'Send request',
   };
 
-  const handleOfferSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fields = new FormData(e.currentTarget);
-    const selectedReason = fields.get("reason");
-    const reason = inquiryReasons.find(({ value }) => value === selectedReason);
-    const description = String(fields.get("description") ?? "").trim();
-    if (!reason || !description || submitting) return;
+  const handleOfferSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submissionPending.current) return;
 
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const encoded = JSON.stringify(Array.from(fields));
+    if (previousSubmission.current?.fields !== encoded) {
+      previousSubmission.current = { fields: encoded, key: crypto.randomUUID() };
+    }
+
+    submissionPending.current = true;
     setSubmitting(true);
+    setInquiryStatus(null);
 
     try {
-      const orderData = {
-        customerName: String(fields.get("name") ?? ""),
-        vehicleVIN: String(fields.get("vin") ?? ""),
-        contact: String(fields.get("contact") ?? ""),
-        comment: `${reason[language]}\n${description}`,
-        items: [],
-        total: "£0",
-        vehicle: {
-          brand: "",
-          model: "",
-          year: "",
-        },
-        type: "general-inquiry",
-      };
-
-      const res = await fetch("/api/admin/orders", {
+      const response = await fetch(form.action, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(orderData),
+        headers: {
+          Accept: "application/json",
+          "Idempotency-Key": previousSubmission.current.key,
+        },
+        body: fields,
       });
+      const result = await response.json();
 
-      if (res.ok) {
-        alert(t('requestSubmitted'));
-        window.location.reload();
-      } else {
-        alert(t('failedToSubmitRequest'));
+      if (!response.ok || !result.success) {
+        throw new Error("Consultation was not saved");
       }
-    } catch (error) {
-      alert(t('failedToSubmitRequest'));
+
+      form.reset();
+      previousSubmission.current = null;
+      setInquiryStatus("sent");
+    } catch {
+      setInquiryStatus("error");
     } finally {
+      submissionPending.current = false;
       setSubmitting(false);
     }
   };
@@ -702,13 +693,15 @@ export default function Home() {
               {homeCopy.formDesc}
             </p>
 
-            <form onSubmit={handleOfferSubmit} className="grid gap-3 sm:grid-cols-2">
+            <form action="/consultation" method="post" onSubmit={handleOfferSubmit} aria-busy={submitting} className="grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="language" value={language} />
               <label className="grid min-w-0 gap-1">
                 <span className="text-sm font-medium">{t('name')}</span>
                 <input
                   type="text"
                   name="name"
                   autoComplete="name"
+                  maxLength={120}
                   className={`${inquiryFieldClassName} h-11`}
                   required
                 />
@@ -719,6 +712,7 @@ export default function Home() {
                   type="text"
                   name="vin"
                   autoCapitalize="characters"
+                  maxLength={40}
                   spellCheck={false}
                   className={`${inquiryFieldClassName} h-11`}
                   required
@@ -766,6 +760,12 @@ export default function Home() {
                 {submitting ? t('submitting') : homeCopy.inquirySubmit}
               </button>
             </form>
+            <p role="status" className={inquiryStatus === "error"
+              ? "mt-3 text-sm font-medium text-red-700 dark:text-red-300"
+              : "text-sm font-medium text-[var(--accent-gold)] dark:text-emerald-300"}>
+              {inquiryStatus === "sent" && <span className="mt-3 block">{t('requestSubmitted')}</span>}
+              {inquiryStatus === "error" && t('failedToSubmitRequest')}
+            </p>
           </section>
         </div>
       </section>
