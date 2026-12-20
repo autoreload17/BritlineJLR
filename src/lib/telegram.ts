@@ -13,16 +13,33 @@ function escapeHtml(value: string) {
 export async function sendTelegramNotification(message: string): Promise<
   { status: "sent"; messageId: number } | { status: "retry" | "uncertain" | "failed"; retryAfter?: number }
 > {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
 
-  if (!botToken || !chatId) {
+  if (!botToken || !chatId || !/^[1-9]\d+$/.test(chatId)) {
     console.warn('[Telegram] Bot token or chat ID not configured');
     return { status: "failed" };
   }
 
+  const base = `https://api.telegram.org/bot${botToken}`;
+  let botId: number;
+  // Fail closed before transmitting any customer data, even if a different bot works.
   try {
-    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+    const identity = await fetch(base + "/getMe", {
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(3500),
+    });
+    const info = await identity.json();
+    if (!identity.ok || info?.ok !== true || info.result?.is_bot !== true ||
+        info.result.username?.toLowerCase() !== "britline_core_bot" || !Number.isSafeInteger(info.result.id)) {
+      console.error("[Telegram] Could not verify Britline Core. Notification withheld.");
+      return { status: "retry" };
+    }
+    botId = info.result.id;
+  } catch {
+    return { status: "retry" };
+  }
+  try {
+    const url = base + "/sendMessage";
     
     const payload: TelegramMessage = {
       chat_id: chatId,
@@ -32,6 +49,7 @@ export async function sendTelegramNotification(message: string): Promise<
 
     const response = await fetch(url, {
       method: 'POST',
+      redirect: "error",
       headers: {
         'Content-Type': 'application/json',
       },
@@ -50,7 +68,9 @@ export async function sendTelegramNotification(message: string): Promise<
 
     const result = await response.json();
     const messageId = result?.result?.message_id;
-    if (result?.ok === true && typeof messageId === "number" && Number.isSafeInteger(messageId) && messageId > 0) {
+    if (result?.ok === true && result.result?.from?.id === botId &&
+        result.result.chat?.type === "private" && String(result.result.chat.id) === chatId &&
+        typeof messageId === "number" && Number.isSafeInteger(messageId) && messageId > 0) {
       return { status: "sent", messageId };
     }
     console.error("[Telegram] Response did not confirm the message");

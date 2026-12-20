@@ -30,11 +30,13 @@ function fixture() {
     },
     async delete(key) { values.delete(key); },
   };
-  const bot = { status: 200, messages: [] };
+  const bot = { status: 200, messages: [], username: "britline_core_bot", destination: 42 };
   const fakeFetch = async (_url, init) => {
+    if (_url.endsWith("/getMe")) return Response.json({ok:true,result:{is_bot:true,id:100,username:bot.username}});
     bot.messages.push(JSON.parse(init.body).text);
     if (bot.status === 0) throw new Error("Uncertain outcome");
-    return Response.json({ ok: true, result: { message_id: bot.messages.length } }, { status: bot.status });
+    return Response.json({ ok: true, result: { message_id: bot.messages.length, from:{id:100},
+      chat:{type:"private",id:bot.destination} } }, { status: bot.status });
   };
   const require = createRequire(import.meta.url);
   function load(path, dir = process.cwd()) {
@@ -48,7 +50,7 @@ function fixture() {
     });
     const exports = {};
     modules.set(file, exports);
-    const env = { NETLIFY: "true", TELEGRAM_BOT_TOKEN: "mock", TELEGRAM_CHAT_ID: "mock" };
+    const env = { NETLIFY: "true", TELEGRAM_BOT_TOKEN: "mock", TELEGRAM_CHAT_ID: "42" };
     new Function("exports","require","process","fetch",outputText)(
       exports, name => load(name, dirname(file)), { env, cwd: process.cwd }, fakeFetch,
     );
@@ -103,6 +105,20 @@ test("validation and concurrent replays, including native HTML", async () => {
   await submit(null,{},true);
   await submit(null,{},true);
   assert.equal(bot.messages.length,3);
+});
+
+test("the wrong bot gets no customer data and a mismatched receipt cannot confirm delivery", async () => {
+  const {bot,submit,load} = fixture();
+  bot.username = "other_bot";
+  const withheld = await (await submit(crypto.randomUUID())).json();
+  assert.equal(withheld.telegramDelivered,false);
+  assert.equal(bot.messages.length,0);
+  assert.equal((await load("@/lib/order-store").readOrder(withheld.orderId)).delivery.status,"pending");
+  bot.username = "britline_core_bot";
+  bot.destination = 43;
+  const mismatch = await (await submit(crypto.randomUUID())).json();
+  assert.equal(mismatch.telegramDelivered,false);
+  assert.equal((await load("@/lib/order-store").readOrder(mismatch.orderId)).delivery.status,"uncertain");
 });
 
 test("a failed order write never notifies Telegram", async () => {
