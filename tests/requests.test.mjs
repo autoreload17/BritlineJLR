@@ -1,0 +1,161 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import ts from "typescript";
+
+// Isolate each test from the production store, network and local customer data.
+function fixture() {
+  const values = new Map(), modules = new Map();
+  let rev = 0;
+  const store = {
+    reads: 0,
+    async getWithMetadata(key) {
+      this.reads++;
+      const item = values.get(key);
+      return item ? { data: JSON.parse(item.json), etag: item.etag } : null;
+    },
+    async get(key) { return (await this.getWithMetadata(key))?.data ?? null; },
+    async list({ prefix }) {
+      return { blobs: [...values].filter(([key]) => key.startsWith(prefix)).map(([key,v]) => ({ key, etag:v.etag })) };
+    },
+    async set(key, json, options = {}) {
+      const current = values.get(key);
+      if ((options.onlyIfNew && current) || (options.onlyIfMatch && options.onlyIfMatch !== current?.etag)) {
+        return { modified: false };
+      }
+      values.set(key, { json, etag: String(++rev) });
+      return { modified: true };
+    },
+    async delete(key) { values.delete(key); },
+  };
+  const bot = { status: 200, messages: [] };
+  const fakeFetch = async (_url, init) => {
+    bot.messages.push(JSON.parse(init.body).text);
+    if (bot.status === 0) throw new Error("Uncertain outcome");
+    return Response.json({ ok: true, result: { message_id: bot.messages.length } }, { status: bot.status });
+  };
+  const require = createRequire(import.meta.url);
+  function load(path, dir = process.cwd()) {
+    if (path === "@netlify/blobs") return { getStore: () => store };
+    if (!path.startsWith("@/") && !path.startsWith(".")) return require(path);
+    const file = (path.startsWith("@/") ? resolve("src", path.slice(2)) : resolve(dir,path)) + ".ts";
+    if (modules.has(file)) return modules.get(file);
+    const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
+    });
+    const exports = {};
+    modules.set(file, exports);
+    const env = { NETLIFY: "true", TELEGRAM_BOT_TOKEN: "mock", TELEGRAM_CHAT_ID: "mock" };
+    new Function("exports","require","process","fetch",outputText)(
+      exports, name => load(name, dirname(file)), { env, cwd: process.cwd }, fakeFetch,
+    );
+    return exports;
+  }
+  async function submit(key, fields = {}, native = false) {
+    const headers = native ? {} : { Accept: "application/json" };
+    const body = new URLSearchParams({
+      name:"Test", contact:"qa@example.invalid", vin:"test 0000000000001", reason:"other",
+      language:"ru", description:"Test", ...(key && {submissionId:key}), ...fields,
+    });
+    return load("@/app/consultation/route").POST(new Request("https://example.invalid/consultation", { method:"POST", headers, body }));
+  }
+  return {store,bot,load,submit};
+}
+
+test("read failures and stale writers cannot replace any of the four catalogs", async () => {
+  for (const key of ["works","car-projects","vehicles","services"]) {
+    const {store,load} = fixture();
+    const route = load("@/app/api/admin/" + key + "/route");
+    const previous = key === "services" ? { original:{} } : [{id:"original",order:0}];
+    await store.set(key, JSON.stringify(previous));
+    const request = () => new Request("https://example.invalid", {method:"POST",
+      body: JSON.stringify({brand:"test", model:"test",year:"2020",category:"test",service:{title:"test"},value:"test",images:[]})});
+    const read = store.getWithMetadata;
+    store.getWithMetadata = async () => { throw new Error("Read outage"); };
+    assert.equal((await route.POST(request())).status,503);
+    store.getWithMetadata = read;
+    assert.deepEqual(await store.get(key),previous);
+    const results = await Promise.all([route.POST(request()),route.POST(request())]);
+    assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+    const history = await store.list({ prefix:"catalog-history/" + key + "/" });
+    assert.deepEqual(await store.get(history.blobs[0].key),previous);
+  }
+});
+
+test("validation and concurrent replays, including native HTML", async () => {
+  const {submit,bot,load} = fixture();
+  for (const vin of ["ABC","TEST000000000000I","1234567890123456"]) {
+    assert.equal((await submit(crypto.randomUUID(),{vin})).status,400);
+  }
+  const key = crypto.randomUUID();
+  const results = await Promise.all(Array.from({length:6},()=>submit(key).then(r=>r.json())));
+  assert.equal(new Set(results.map(r=>r.orderId)).size,1);
+  assert.equal((await submit(key,{name:"Different"})).status,409);
+  assert.equal((await submit(key,{},true)).status,303);
+  assert.equal(bot.messages.length,1);
+  assert.match(bot.messages[0],/TEST0000000000001/);
+  assert.doesNotMatch(bot.messages[0],/Итого|Нет услуг|£0/);
+  assert.equal((await load("@/lib/order-store").listOrders()).orders[0].telegram,"sent");
+  assert.equal((await submit(crypto.randomUUID(),{vin:"E-50550",chassis:"on"})).status,200);
+  await submit(null,{},true);
+  await submit(null,{},true);
+  assert.equal(bot.messages.length,3);
+});
+
+test("a failed order write never notifies Telegram", async () => {
+  const {store,bot,submit} = fixture();
+  store.set = async () => { throw new Error("Unavailable"); };
+  assert.equal((await submit(crypto.randomUUID())).status,500);
+  assert.equal(bot.messages.length,0);
+});
+
+test("503 is retried once due, without duplicating a confirmed delivery", async () => {
+  const {bot,submit,load,store} = fixture();
+  bot.status = 503;
+  const {orderId,telegramDelivered} = await (await submit(crypto.randomUUID())).json();
+  assert.equal(telegramDelivered,false);
+  const retry = load("./netlify/functions/retry-telegram").default;
+  const path = "orders-v2/" + orderId;
+  const data = await store.get(path);
+  assert.equal(data.delivery.status,"pending");
+  bot.status=200;
+  await retry();
+  assert.equal(bot.messages.length,1);
+  data.delivery.nextAttempt=0;
+  await store.set(path,JSON.stringify(data));
+  await Promise.all([retry(),retry()]);
+  assert.equal((await store.get(path)).telegramMessageId,2);
+  assert.equal((await load("@/lib/order-store").queuedNotifications()).length,0);
+  assert.equal(bot.messages.length,2);
+});
+
+test("an uncertain delivery requires explicit retry, then cannot be resent", async () => {
+  const {bot,submit,load} = fixture();
+  bot.status = 0;
+  const {orderId} = await (await submit(crypto.randomUUID())).json();
+  const {notifyOrder} = load("@/lib/delivery");
+  bot.status=200;
+  assert.equal((await notifyOrder(orderId)).delivery.status,"uncertain");
+  assert.equal(bot.messages.length,1);
+  await notifyOrder(orderId,true);
+  await notifyOrder(orderId,true);
+  assert.equal(bot.messages.length,2);
+});
+
+test("listing uses a page of records, newest first, with status changes and deletions", async () => {
+  const {store,load} = fixture();
+  const db = load("@/lib/order-store");
+  for (let i=1;i<=42;i++) await db.createOrder({id:"order-"+i,createdAt:new Date(i*1000).toISOString(),status:"pending"});
+  const first = await db.listOrders();
+  assert.equal(first.pages,3);
+  assert.equal(first.orders[0].id,"order-42");
+  store.reads=0;
+  assert.equal((await db.listOrders(2)).orders[0].id,"order-22");
+  assert.ok(store.reads<=22);
+  await db.changeOrderStatus("order-42","reviewed");
+  await db.deleteOrder("order-41");
+  assert.equal((await db.listOrders(1,"reviewed")).orders[0].id,"order-42");
+  assert.equal((await db.listOrders()).counts.all,41);
+});

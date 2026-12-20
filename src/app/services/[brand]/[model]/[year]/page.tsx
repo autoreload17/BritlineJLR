@@ -24,7 +24,7 @@ async function getServices() {
   const FALLBACK_PATH = "src/data/services.json";
   
   try {
-    const data = await getStorageData(STORAGE_KEY, FALLBACK_PATH);
+    const data = await getStorageData<Record<string, Record<string, Record<string, Record<string, ServiceOption[]>>>>>(STORAGE_KEY, FALLBACK_PATH);
     // Only return if it's a valid object with data, otherwise return empty object
     if (data && typeof data === 'object' && !Array.isArray(data) && Object.keys(data).length > 0) {
       hideDemoServices(data);

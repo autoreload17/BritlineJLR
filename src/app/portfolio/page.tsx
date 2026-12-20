@@ -23,7 +23,7 @@ export default function PortfolioPage() {
           <Link href="/our-works" className="h-11 px-6 rounded-full bg-[var(--accent-gold)] text-white font-medium inline-flex items-center justify-center hover:opacity-90 transition-opacity">
             {isRu ? "Смотреть работы" : "View works"}
           </Link>
-          <Link href="/contact" className="h-11 px-6 rounded-full border-2 border-[var(--border-color)] font-medium inline-flex items-center justify-center hover:border-[var(--accent-gold)] transition-colors">
+          <Link href="/#consultation" className="h-11 px-6 rounded-full border-2 border-[var(--border-color)] font-medium inline-flex items-center justify-center hover:border-[var(--accent-gold)] transition-colors">
             {isRu ? "Записаться" : "Book a visit"}
           </Link>
         </div>

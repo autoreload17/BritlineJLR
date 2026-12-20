@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useDeferredLoad } from "@/components/useDeferredLoad";
+import { useState, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -21,16 +22,11 @@ export default function OurWorksPage() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    loadWorks();
-  }, []);
-
-  const loadWorks = async () => {
-    setLoading(true);
-    setLoadFailed(false);
+  const loadWorks = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/works");
       const data = await res.json();
+      setLoadFailed(false);
       if (!res.ok || !Array.isArray(data)) throw new Error("Invalid works response");
       setWorks(data);
     } catch (error) {
@@ -40,7 +36,9 @@ export default function OurWorksPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+  useDeferredLoad(loadWorks, undefined);
+
 
   return (
     <section className="container-padded mx-auto max-w-6xl py-16">
@@ -56,7 +54,7 @@ export default function OurWorksPage() {
       ) : loadFailed ? (
         <div className="mt-10 text-center text-zinc-600 dark:text-zinc-400" role="status">
           <p>{language === "ru" ? "Не удалось загрузить работы" : "Could not load the work gallery"}</p>
-          <button type="button" onClick={loadWorks} className="mt-2 font-medium underline">
+          <button type="button" onClick={() => { setLoading(true); void loadWorks(); }} className="mt-2 font-medium underline">
             {language === "ru" ? "Повторить" : "Try again"}
           </button>
         </div>

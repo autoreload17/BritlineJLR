@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useCartStore, type CartItem } from "@/store/cart";
 import { useLanguage } from "@/contexts/LanguageContext";
-import { useState, useMemo, useCallback, useRef, memo } from "react";
+import { useState, useMemo, useCallback, useId, memo } from "react";
 
 type ServiceCardProps = {
   option: {
@@ -21,28 +21,13 @@ type ServiceCardProps = {
   uniqueId?: string; // Optional unique identifier to ensure uniqueness
 };
 
-// Global counter to ensure uniqueness across all card instances
-let globalCardCounter = 0;
-
 function ServiceCard({ option, brand, model, year, uniqueId }: ServiceCardProps) {
   const { t, language } = useLanguage();
   const addItem = useCartStore((state) => state.addItem);
   const removeItem = useCartStore((state) => state.removeItem);
   
-  // Create a TRULY unique instance ID that never changes for this component instance
-  // Use a combination of counter, timestamp, and multiple random values to ensure uniqueness
-  const instanceIdRef = useRef<string | null>(null);
-  if (instanceIdRef.current === null) {
-    globalCardCounter += 1;
-    // Use multiple sources of randomness to ensure uniqueness even in rapid renders
-    const timestamp = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    const random1 = Math.random().toString(36).substring(2, 15);
-    const random2 = Math.random().toString(36).substring(2, 15);
-    // Combine counter, timestamp, and two random strings for absolute uniqueness
-    instanceIdRef.current = `card-${globalCardCounter}-${timestamp}-${random1}-${random2}`;
-  }
-  const instanceId = instanceIdRef.current;
-  
+  const instanceId = useId();
+
   // Create unique itemId using uniqueId if provided, otherwise use a combination of fields
   // Use useMemo to ensure stable reference
   // Include all identifying fields to ensure absolute uniqueness
@@ -76,7 +61,6 @@ function ServiceCard({ option, brand, model, year, uniqueId }: ServiceCardProps)
   const detailsId = useMemo(() => `details-${instanceId}`, [instanceId]);
 
   // Memoize the toggle handler to ensure it's stable and isolated
-  // Use instanceId in closure to ensure handler is unique per card
   const handleToggleDetails = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -99,11 +83,11 @@ function ServiceCard({ option, brand, model, year, uniqueId }: ServiceCardProps)
       year,
     };
     addItem(cartItem);
-  }, [itemId, option.title, option.image, option.price, option.requirements, option.description, option.descriptionEn, option.descriptionRu, brand, model, year, addItem, instanceId]);
+  }, [itemId, option.title, option.image, option.price, option.requirements, option.description, option.descriptionEn, option.descriptionRu, brand, model, year, addItem]);
 
   const handleRemoveFromCart = useCallback(() => {
     removeItem(itemId);
-  }, [itemId, removeItem, instanceId]);
+  }, [itemId, removeItem]);
 
   const status = option.status;
   const isUnavailable = status === "unavailable" || status === "coming-soon";

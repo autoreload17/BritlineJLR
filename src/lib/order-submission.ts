@@ -1,6 +1,7 @@
-import { createHash, randomUUID } from "node:crypto";
-import { createOrder, setTelegramMessageId, type Order } from "@/lib/order-store";
-import { formatOrderMessage, sendTelegramNotification } from "@/lib/telegram";
+import { createHash } from "node:crypto";
+import { createOrder, queueNotification, type Order } from "@/lib/order-store";
+import { notifyOrder } from "./delivery";
+import { normalizeVin, validVehicleId } from "./consultation";
 
 type OrderSubmission =
   | { status: 200; body: { success: true; orderId: string; telegramDelivered: boolean; telegramMessageId?: number } }
@@ -27,11 +28,11 @@ export async function submitOrder(input: unknown, idempotencyKey?: string): Prom
   const order = object(input);
   const customerName = limitText(order.customerName, 120);
   const contact = limitText(order.contact, 160);
-  const vehicleVIN = typeof order.vehicleVIN === "string" ? order.vehicleVIN.trim().toUpperCase() : "";
+  const vehicleVIN = typeof order.vehicleVIN === "string" ? normalizeVin(order.vehicleVIN) : "";
   if (!customerName || !contact || !Array.isArray(order.items)) {
     return { status: 400, body: { error: "Name, contact and items are required" } };
   }
-  if (!/^[A-Z0-9-]{3,40}$/.test(vehicleVIN)) {
+  if (!validVehicleId(vehicleVIN, order.chassis === true)) {
     return { status: 400, body: { error: "A valid VIN or chassis number is required" } };
   }
   if (order.items.length > 100) {
@@ -59,6 +60,7 @@ export async function submitOrder(input: unknown, idempotencyKey?: string): Prom
     customerName,
     contact,
     vehicleVIN,
+    chassis: order.chassis === true || undefined,
     vehicleModel: limitText(order.vehicleModel, 160),
     comment: limitText(order.comment, 1000),
     vehicle: {
@@ -71,12 +73,10 @@ export async function submitOrder(input: unknown, idempotencyKey?: string): Prom
     type: items.length === 0 ? "general-inquiry" : undefined,
   };
 
-  const fingerprint = idempotencyKey
-    ? createHash("sha256").update(JSON.stringify(payload)).digest("hex")
-    : undefined;
-  const reference = idempotencyKey
-    ? createHash("sha256").update(idempotencyKey.toLowerCase()).digest("hex").slice(0, 32)
-    : randomUUID();
+  const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  // Older clients have no key. Coalesce identical requests within a short time window.
+  const key = idempotencyKey?.toLowerCase() ?? fingerprint + ":" + Math.floor(Date.now() / 600000);
+  const reference = createHash("sha256").update(key).digest("hex").slice(0, 32);
   const newOrder: Order = {
     ...payload,
     id: `order-${reference}`,
@@ -98,16 +98,16 @@ export async function submitOrder(input: unknown, idempotencyKey?: string): Prom
     return { status: 500, body: { error: "Failed to save order" } };
   }
 
-  let telegramMessageId: number | undefined;
   try {
-    telegramMessageId = await sendTelegramNotification(formatOrderMessage(newOrder));
-    if (telegramMessageId !== undefined) {
-      console.info(JSON.stringify({ event: "order_telegram_accepted", orderId: newOrder.id, telegramMessageId }));
-      await setTelegramMessageId(newOrder.id, telegramMessageId);
-    }
+    await queueNotification(newOrder.id);
   } catch {
-    console.error("[orders] Failed to confirm Telegram delivery in storage", newOrder.id);
+    console.error("[orders] Could not queue Telegram notification", newOrder.id);
   }
-
-  return accepted(newOrder.id, telegramMessageId);
+  try {
+    const stored = await notifyOrder(newOrder.id);
+    return accepted(newOrder.id, stored?.telegramMessageId);
+  } catch {
+    console.error("[orders] Could not confirm Telegram delivery", newOrder.id);
+    return accepted(newOrder.id);
+  }
 }

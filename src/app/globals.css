@@ -73,8 +73,8 @@ body {
 }
 
 @media (max-width: 63.999rem) {
-  header.glass:has(#mobile-navigation) {
-    z-index: 55;
+  header.glass:has(#mobile-navigation) { z-index: 55; }
+  header.glass {
     background: var(--background);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

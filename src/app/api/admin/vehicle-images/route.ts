@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     const imagePaths = imageFiles.map(file => `/vehicles/${brand}/${file}`);
     
     return NextResponse.json({ images: imagePaths });
-  } catch (error) {
+  } catch {
     // If directory doesn't exist, return empty array
     return NextResponse.json({ images: [] });
   }

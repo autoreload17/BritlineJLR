@@ -1,5 +1,6 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useDeferredLoad } from "@/components/useDeferredLoad";
+import { useState, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -24,16 +25,11 @@ export default function WorkDetailPage() {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
 
-  useEffect(() => {
-    loadWork(id);
-  }, [id]);
-
-  const loadWork = async (id: string) => {
-    setLoading(true);
-    setLoadFailed(false);
+  const loadWork = useCallback(async (id: string) => {
     try {
       const res = await fetch("/api/admin/works");
       const data = await res.json();
+      setLoadFailed(false);
       if (!res.ok || !Array.isArray(data)) throw new Error("Invalid works response");
       const foundWork = data.find((w: Work) => w.id === id);
       setWork(foundWork || null);
@@ -45,7 +41,9 @@ export default function WorkDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+  useDeferredLoad(loadWork, id);
+
 
   if (loading) {
     return (
@@ -67,7 +65,7 @@ export default function WorkDetailPage() {
               : t('workNotFound')}
           </h1>
           {loadFailed && (
-            <button type="button" onClick={() => loadWork(id)} className="mr-4 font-medium underline">
+            <button type="button" onClick={() => { setLoading(true); void loadWork(id); }} className="mr-4 font-medium underline">
               {language === "ru" ? "Повторить" : "Try again"}
             </button>
           )}

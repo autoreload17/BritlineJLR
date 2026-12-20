@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { changeOrderStatus, deleteOrder, listOrders, orderStatuses, type OrderStatus } from "@/lib/order-store";
+import { notifyOrder } from "@/lib/delivery";
 import { submitOrder } from "@/lib/order-submission";
 
 export const dynamic = "force-dynamic";
@@ -7,9 +8,15 @@ export const dynamic = "force-dynamic";
 const privateHeaders = { "Cache-Control": "private, no-store" };
 const validOrderId = /^[A-Za-z0-9_-]{1,160}$/;
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    return NextResponse.json(await listOrders(), { headers: privateHeaders });
+    const params = new URL(request.url).searchParams;
+    const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
+    const status = params.get("status") || "all";
+    if (status !== "all" && !orderStatuses.includes(status as OrderStatus)) {
+      return NextResponse.json({ error: "Unknown status" }, { status: 400 });
+    }
+    return NextResponse.json(await listOrders(page, status), { headers: privateHeaders });
   } catch {
     console.error("[orders] Failed to load orders");
     return NextResponse.json({ error: "Failed to load orders" }, { status: 500, headers: privateHeaders });
@@ -57,5 +64,18 @@ export async function DELETE(request: Request) {
   } catch {
     console.error("[orders] Failed to delete order", id);
     return NextResponse.json({ error: "Failed to delete order" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  const { id } = await request.json().catch(() => null) ?? {};
+  if (typeof id !== "string" || !validOrderId.test(id)) {
+    return NextResponse.json({ error: "Invalid order" }, { status: 400 });
+  }
+  try {
+    const data = await notifyOrder(id, true);
+    return NextResponse.json({ delivered: !!data?.telegramMessageId }, { headers: privateHeaders, status: data ? 200 : 404 });
+  } catch {
+    return NextResponse.json({ error: "Could not confirm delivery" }, { status: 503 });
   }
 }

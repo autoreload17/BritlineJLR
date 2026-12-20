@@ -1,5 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useDeferredLoad } from "@/components/useDeferredLoad";
+import { useCatalogRequest } from "@/components/useCatalogRequest";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -20,68 +22,35 @@ export default function CarProjectsAdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [availableImages, setAvailableImages] = useState<string[]>([]);
-  const [loadingImages, setLoadingImages] = useState(false);
+  const [loadingImages, setLoadingImages] = useState(true);
 
   const [formData, setFormData] = useState<Omit<CarProject, "id" | "createdAt" | "order">>({
     images: [],
   });
 
-  useEffect(() => {
-    loadProjects();
-    loadImages();
-    
-    // Auto-refresh every 10 seconds (silently)
-    const interval = setInterval(() => {
-      loadProjects(false);
-    }, 10000);
-    
-    const handleFocus = () => {
-      loadProjects(false);
-    };
-    window.addEventListener('focus', handleFocus);
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, []);
-
-  const loadProjects = async (showLoading = true) => {
+  const catalogRequest = useCatalogRequest();
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const loadProjects = useCallback(async (showLoading = true) => {
     try {
-      if (showLoading) {
-        setLoading(true);
-      }
-      const res = await fetch("/api/admin/car-projects");
+      const res = await catalogRequest("/api/admin/car-projects");
       const data = await res.json();
-      const projectsArray = Array.isArray(data) ? data : [];
-      
-      setProjects(prevProjects => {
-        const prevIds = prevProjects.map(p => p.id).sort().join(',');
-        const newIds = projectsArray.map(p => p.id).sort().join(',');
-        if (prevIds !== newIds || prevProjects.length !== projectsArray.length) {
-          setRefreshKey(prev => prev + 1);
-          return projectsArray;
-        }
-        return prevProjects;
-      });
-      
-      return projectsArray;
+      if (!Array.isArray(data)) throw new Error("Unexpected catalog data");
+      setCatalogUnavailable(false);
+      setProjects(data);
+      setRefreshKey(prev => prev + 1);
+      return data;
     } catch (error) {
-      console.error("Failed to load car projects:", error);
-      if (showLoading) {
-        setProjects([]);
-        setRefreshKey(prev => prev + 1);
-      }
+      console.error("Failed to load catalog", error);
+      setCatalogUnavailable(true);
       return [];
     } finally {
       if (showLoading) {
         setLoading(false);
       }
     }
-  };
+  }, [catalogRequest]);
 
-  const loadImages = async () => {
-    setLoadingImages(true);
+  const loadImages = useCallback(async () => {
     try {
       // Load images from /public/car-projects/ directory
       const res = await fetch("/api/admin/car-project-images");
@@ -93,7 +62,10 @@ export default function CarProjectsAdminPage() {
     } finally {
       setLoadingImages(false);
     }
-  };
+  }, []);
+  useDeferredLoad(loadProjects, undefined);
+  useDeferredLoad(loadImages, undefined);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,7 +89,7 @@ export default function CarProjectsAdminPage() {
       const projectData = { ...formData, images: filteredImages };
       if (editingId) {
         // Update existing project
-        const res = await fetch("/api/admin/car-projects", {
+        const res = await catalogRequest("/api/admin/car-projects", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: editingId, ...projectData }),
@@ -129,7 +101,7 @@ export default function CarProjectsAdminPage() {
         }
       } else {
         // Create new project
-        const res = await fetch("/api/admin/car-projects", {
+        const res = await catalogRequest("/api/admin/car-projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(projectData),
@@ -187,7 +159,7 @@ export default function CarProjectsAdminPage() {
       setProjects(prevProjects => prevProjects.filter(p => p.id !== id));
       setRefreshKey(prev => prev + 1);
 
-      const res = await fetch("/api/admin/car-projects", {
+      const res = await catalogRequest("/api/admin/car-projects", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
@@ -207,7 +179,7 @@ export default function CarProjectsAdminPage() {
 
   const handleMove = async (id: string, direction: "up" | "down") => {
     try {
-      const res = await fetch("/api/admin/car-projects", {
+      const res = await catalogRequest("/api/admin/car-projects", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, direction }),
@@ -236,6 +208,11 @@ export default function CarProjectsAdminPage() {
     <div className="container-padded mx-auto max-w-6xl py-4 sm:py-6 md:py-12 px-3 sm:px-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 md:mb-8 gap-3 sm:gap-4">
         <h1 className="text-xl sm:text-2xl md:text-3xl font-semibold">{t('manageCarProjects')}</h1>
+        {catalogUnavailable && (
+          <div role="alert" className="p-3 text-red-700 dark:text-red-300">
+            Не удалось обновить каталог. <button type="button" className="underline" onClick={() => loadProjects()}>Повторить</button>
+          </div>
+        )}
         <Link
           href="/admin"
           className="text-xs sm:text-sm text-[var(--accent-gold)] hover:underline whitespace-nowrap"

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -10,6 +10,8 @@ type Order = {
   id: string;
   customerName: string;
   vehicleVIN: string;
+  chassis?: boolean;
+  telegram?: "pending" | "sent" | "sending" | "uncertain" | "failed" | "unknown";
   vehicleModel?: string;
   comment?: string;
   contact: string;
@@ -41,60 +43,86 @@ export default function OrdersAdminPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
-  const requestVersion = useRef(0);
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
+  const [statusFilter, setFilter] = useState<OrderStatus | "all">("all");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [refresh, setRefresh] = useState(0);
+  const [resending, setResending] = useState("");
+  const loadOrders = () => setRefresh(previous => previous + 1);
+  const setStatusFilter = (status: OrderStatus | "all") => {
+    setFilter(status);
+    setPage(1);
+  };
 
   useEffect(() => {
-    loadOrders();
-    loadVehicles();
-    
-    // Auto-refresh every 10 seconds (silently, without loading indicator)
-    const interval = setInterval(() => {
-      loadOrders(false);
-    }, 10000);
-    
-    // Refresh when window gains focus (silently)
-    const handleFocus = () => {
-      loadOrders(false);
-    };
-    window.addEventListener('focus', handleFocus);
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-    };
+    const controller = new AbortController();
+    fetch("/api/admin/vehicles", { signal: controller.signal }).then(r => r.json())
+      .then(data => setVehicles(Array.isArray(data) ? data : [])).catch(() => {});
+    return () => controller.abort();
   }, []);
 
-  const loadOrders = async (showLoading = true) => {
-    const version = ++requestVersion.current;
-    if (showLoading) setLoading(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer: ReturnType<typeof setTimeout>;
+    let busy = false;
 
-    try {
-      const response = await fetch("/api/admin/orders", { cache: "no-store" });
-      const data = await response.json();
-      if (!response.ok || !Array.isArray(data)) throw new Error("Invalid orders response");
-
-      if (version === requestVersion.current) {
-        setOrders(data);
+    async function update() {
+      if (busy || document.hidden || signal.aborted) return;
+      clearTimeout(timer);
+      busy = true;
+      try {
+        const response = await fetch(`/api/admin/orders?page=${page}&status=${statusFilter}`, { cache: "no-store", signal });
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.orders)) throw new Error("Invalid orders response");
+        if (signal.aborted) return;
+        setOrders(data.orders);
+        setCounts(data.counts);
+        setPages(data.pages);
+        setPage(data.page);
         setLoadFailed(false);
+      } catch {
+        if (!signal.aborted) setLoadFailed(true);
+      } finally {
+        busy = false;
+        if (!signal.aborted) {
+          setLoading(false);
+          timer = setTimeout(update, 60000);
+        }
       }
-    } catch {
-      if (version === requestVersion.current) setLoadFailed(true);
-    } finally {
-      if (version === requestVersion.current) setLoading(false);
     }
-  };
+    void update();
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener("focus", update);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("focus", update);
+    };
+  }, [page, statusFilter, refresh]);
 
-  const loadVehicles = async () => {
+  const ru = language === "ru";
+  const labels = ru
+    ? { sent: "Доставка подтверждена", pending: "Ожидает отправки", sending: "Отправляется", failed: "Не отправлено", uncertain: "Проверьте чат перед повтором", unknown: "Нет данных" }
+    : { sent: "Delivered", pending: "Queued", sending: "Sending", failed: "Failed", uncertain: "Check chat before retrying", unknown: "Unknown" };
+
+  async function resend(order: Order) {
+    if (order.telegram === "uncertain" && !confirm(ru ? "Сообщения точно нет в Telegram? Повторить отправку?" : "No message in Telegram? Send again?")) return;
+    setResending(order.id);
     try {
-      const res = await fetch("/api/admin/vehicles");
-      const data = await res.json();
-      setVehicles(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error("Failed to load vehicles:", error);
-      setVehicles([]);
+      const response = await fetch("/api/admin/orders", {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id }),
+      });
+      if (!response.ok || !(await response.json()).delivered) throw new Error();
+    } catch {
+      alert(ru ? "Доставка не подтверждена. Проверьте статус." : "Delivery not confirmed. Check status.");
+    } finally {
+      setResending("");
+      loadOrders();
     }
-  };
+  }
 
   // Helper function to find vehicle image by brand, model, and year
   const getVehicleImage = (brand: string, model: string, year: string): string | null => {
@@ -136,10 +164,6 @@ export default function OrdersAdminPage() {
     return styles[status] || styles.pending;
   };
 
-  const filteredOrders = statusFilter === "all"
-    ? orders
-    : orders.filter(order => (order.status || "pending") === statusFilter);
-
   if (loading) {
     return (
       <div className="container-padded mx-auto max-w-6xl py-12">
@@ -155,59 +179,20 @@ export default function OrdersAdminPage() {
         <Link href="/admin" className="text-sm text-zinc-600 hover:underline w-full sm:w-auto text-center sm:text-left">{t('backToAdmin')}</Link>
       </div>
 
-      {/* Status Filter */}
-      <div className="mb-6 flex gap-2 sm:gap-3 flex-wrap">
-        <button
-          onClick={() => setStatusFilter("all")}
-          className={`px-3 sm:px-4 py-3 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-colors min-h-[44px] sm:min-h-0 border-2 shadow-sm active:scale-95 ${
-            statusFilter === "all"
-              ? "bg-[var(--accent-gold)] text-white border-[var(--accent-gold)]"
-              : "border-[var(--border-color)] hover:bg-white/5 dark:hover:bg-zinc-800"
-          }`}
-        >
-          {t('all')} ({orders.length})
-        </button>
-        <button
-          onClick={() => setStatusFilter("pending")}
-          className={`px-3 sm:px-4 py-3 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-colors min-h-[44px] sm:min-h-0 border-2 shadow-sm active:scale-95 ${
-            statusFilter === "pending"
-              ? "bg-yellow-100 text-yellow-800 border-yellow-300"
-              : "border-[var(--border-color)] hover:bg-white/5 dark:hover:bg-zinc-800"
-          }`}
-        >
-          {t('pending')} ({orders.filter(o => (o.status || "pending") === "pending").length})
-        </button>
-        <button
-          onClick={() => setStatusFilter("reviewed")}
-          className={`px-3 sm:px-4 py-3 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-colors min-h-[44px] sm:min-h-0 border-2 shadow-sm active:scale-95 ${
-            statusFilter === "reviewed"
-              ? "bg-blue-100 text-blue-800 border-blue-300"
-              : "border-[var(--border-color)] hover:bg-white/5 dark:hover:bg-zinc-800"
-          }`}
-        >
-          {t('reviewed')} ({orders.filter(o => o.status === "reviewed").length})
-        </button>
-        <button
-          onClick={() => setStatusFilter("contacted")}
-          className={`px-3 sm:px-4 py-3 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-colors min-h-[44px] sm:min-h-0 border-2 shadow-sm active:scale-95 ${
-            statusFilter === "contacted"
-              ? "bg-green-100 text-green-800 border-green-300"
-              : "border-[var(--border-color)] hover:bg-white/5 dark:hover:bg-zinc-800"
-          }`}
-        >
-          {t('contacted')} ({orders.filter(o => o.status === "contacted").length})
-        </button>
-        <button
-          onClick={() => setStatusFilter("completed")}
-          className={`px-3 sm:px-4 py-3 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-colors min-h-[44px] sm:min-h-0 border-2 shadow-sm active:scale-95 ${
-            statusFilter === "completed"
-              ? "bg-green-100 text-green-800 border-green-300"
-              : "border-[var(--border-color)] hover:bg-white/5 dark:hover:bg-zinc-800"
-          }`}
-        >
-          {t('completed')} ({orders.filter(o => o.status === "completed").length})
-        </button>
+      <div className="mb-6 flex flex-wrap gap-2">
+        {(["all", "pending", "reviewed", "contacted", "completed", "cancelled"] as const).map(status => (
+          <button key={status} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}
+            className={`min-h-11 rounded-full border px-3 text-sm ${statusFilter === status ? "bg-[var(--accent-gold)] text-white" : ""}`}>
+            {t(status)} ({counts[status] ?? 0})
+          </button>
+        ))}
+        <button type="button" className="ml-auto min-h-11 underline" onClick={loadOrders}>{ru ? "Обновить" : "Refresh"}</button>
       </div>
+      {pages > 1 && <div className="mb-4 flex items-center justify-between">
+        <button disabled={page <= 1} className="min-h-11 disabled:opacity-40" onClick={() => setPage(page - 1)}>{ru ? "Назад" : "Previous"}</button>
+        <span>{page} / {pages}</span>
+        <button disabled={page >= pages} className="min-h-11 disabled:opacity-40" onClick={() => setPage(page + 1)}>{ru ? "Далее" : "Next"}</button>
+      </div>}
 
       {loadFailed && (
         <div role="status" className="mb-6 rounded-lg border border-red-700/30 p-3 text-sm text-red-700 dark:text-red-300">
@@ -218,24 +203,32 @@ export default function OrdersAdminPage() {
         </div>
       )}
 
-      {filteredOrders.length === 0 ? !loadFailed && (
+      {orders.length === 0 ? !loadFailed && (
         <div className="text-center py-12">
           <p className="text-zinc-500 mb-4">
-            {orders.length === 0 ? t('noOrdersYet') : `${t('noOrdersWithStatus')} "${t(statusFilter)}"`}
+            {!counts.all ? t('noOrdersYet') : `${t('noOrdersWithStatus')} "${t(statusFilter)}"`}
           </p>
           <p className="text-sm text-zinc-400">
-            {orders.length === 0
+            {!counts.all
               ? t('ordersWillAppear')
               : t('tryDifferentStatus')}
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredOrders.map((order) => (
+          {orders.map((order) => (
             <div key={order.id} className="rounded-2xl border-2 border-[var(--border-color)] p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
                 <div className="flex-1">
-                  <div className="font-semibold text-base sm:text-lg">{t('orderNumber')}{order.id}</div>
+                  <div className="break-all font-semibold text-base sm:text-lg" title={order.id}>{t('orderNumber')}{order.id.slice(-10).toUpperCase()}</div>
+                  <div className="mt-1 text-sm">
+                    Telegram · {labels[order.telegram ?? "unknown"]}
+                    {(order.telegram === "failed" || order.telegram === "uncertain") && (
+                      <button type="button" className="ml-2 min-h-11 underline" disabled={!!resending} onClick={() => resend(order)}>
+                        {resending === order.id ? "…" : ru ? "Повторить отправку" : "Retry"}
+                      </button>
+                    )}
+                  </div>
                   <div className="text-xs sm:text-sm text-zinc-500 mt-1">
                     {t('createdAt')}: {new Date(order.createdAt).toLocaleString()}
                     {order.updatedAt && (
@@ -257,7 +250,7 @@ export default function OrdersAdminPage() {
                         
                         if (res.ok) {
                           // Reload orders immediately to show updated data
-                          await loadOrders();
+                          loadOrders();
                         } else {
                           const errorText = await res.text();
                           alert(`Failed to update order status: ${errorText || res.statusText}`);
@@ -289,7 +282,7 @@ export default function OrdersAdminPage() {
                           // Optimistically remove the order from UI
                           setOrders(prevOrders => prevOrders.filter(o => o.id !== order.id));
                           // Then reload to ensure consistency
-                          await loadOrders();
+                          loadOrders();
                         } else {
                           const errorText = await res.text();
                           alert(`Failed to delete order: ${errorText || res.statusText}`);
@@ -312,7 +305,7 @@ export default function OrdersAdminPage() {
                   <div className="text-zinc-600 dark:text-zinc-400 space-y-1.5 text-sm sm:text-sm">
                     <div><strong>{t('name')}:</strong> {order.customerName}</div>
                     <div><strong>{t('contact')}:</strong> {order.contact}</div>
-                    <div><strong>{t('vehicleVIN')}:</strong> {order.vehicleVIN}</div>
+                    <div><strong>{order.chassis ? (ru ? 'Номер кузова' : 'Chassis') : t('vehicleVIN')}:</strong> {order.vehicleVIN}</div>
                   </div>
                 </div>
                 <div>
@@ -399,7 +392,7 @@ export default function OrdersAdminPage() {
                 </div>
               ) : (
                 <div className="border-t border-[var(--border-color)] pt-4">
-                  <div className="text-sm text-zinc-500">General inquiry - no specific items selected</div>
+                  <div className="text-sm text-zinc-500">{ru ? "Заявка на консультацию" : "General inquiry"}</div>
                 </div>
               )}
             </div>

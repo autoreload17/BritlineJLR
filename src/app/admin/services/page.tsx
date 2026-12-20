@@ -1,5 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useDeferredLoad } from "@/components/useDeferredLoad";
+import { useCatalogRequest } from "@/components/useCatalogRequest";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -14,6 +16,8 @@ type ServiceOption = {
   descriptionRu?: string;
   status?: "in-stock" | "unavailable" | "coming-soon";
 };
+
+type Catalog = Record<string, Record<string, Record<string, Record<string, ServiceOption[]>>>>;
 
 type Vehicle = {
   brand: string;
@@ -33,7 +37,7 @@ type ServiceWithVehicle = ServiceOption & {
 
 export default function ServicesAdminPage() {
   const { t, language } = useLanguage();
-  const [services, setServices] = useState<any>({});
+  const [services, setServices] = useState<Catalog>({});
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0); // Force re-render key
@@ -64,107 +68,31 @@ export default function ServicesAdminPage() {
     status: "in-stock",
   });
 
-  useEffect(() => {
-    loadServices();
-    loadVehicles();
-    
-    // Auto-refresh every 10 seconds (silently, without loading indicator)
-    const interval = setInterval(() => {
-      loadServices(false);
-    }, 10000);
-    
-    // Refresh when window gains focus (silently)
-    const handleFocus = () => {
-      loadServices(false);
-      loadVehicles();
-    };
-    window.addEventListener('focus', handleFocus);
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (selectedCategory && showAddForm) {
-      loadImages(selectedCategory);
-    }
-  }, [selectedCategory, showAddForm]);
-
-  // Clear selectedModel and selectedYear when selectedBrand changes
-  useEffect(() => {
-    if (selectedBrand) {
-      const availableVehiclesForBrand = vehicles.filter(v => v.brand === selectedBrand);
-      const modelExists = availableVehiclesForBrand.some(v => v.value === selectedModel);
-      if (!modelExists) {
-        setSelectedModel("");
-        setSelectedYear("");
-      }
-    } else {
-      setSelectedModel("");
-      setSelectedYear("");
-    }
-  }, [selectedBrand, vehicles]);
-
-  // Clear selectedYear when selectedModel changes
-  useEffect(() => {
-    if (selectedModel) {
-      const availableVehiclesForBrand = vehicles.filter(v => v.brand === selectedBrand);
-      const selectedVehicle = availableVehiclesForBrand.find(v => v.value === selectedModel);
-      const availableYears = selectedVehicle?.years || [];
-      const yearExists = availableYears.some(y => y.value === selectedYear);
-      if (!yearExists) {
-        setSelectedYear("");
-      }
-    } else {
-      setSelectedYear("");
-    }
-  }, [selectedModel, selectedBrand, vehicles]);
-
-  const loadServices = async (showLoading = true, forceReload = false) => {
+  const catalogRequest = useCatalogRequest();
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const loadServices = useCallback(async (showLoading = true, forceReload = false) => {
     try {
-      if (showLoading) {
-        setLoading(true);
-      }
       // Add cache-busting parameter to force fresh data from server
       const cacheBuster = forceReload ? `?t=${Date.now()}` : '';
-      const res = await fetch(`/api/admin/services${cacheBuster}`);
+      const res = await catalogRequest(`/api/admin/services${cacheBuster}`);
       const data = await res.json();
-      const servicesData = data || {};
-      
-      
-      // Only update if data actually changed OR if forceReload is true
-      setServices((prevServices: any) => {
-        if (forceReload) {
-          setRefreshKey(prev => prev + 1);
-          return servicesData;
-        }
-        const prevStr = JSON.stringify(prevServices);
-        const newStr = JSON.stringify(servicesData);
-        if (prevStr !== newStr) {
-          setRefreshKey(prev => prev + 1);
-          return servicesData;
-        }
-        return prevServices;
-      });
-      
-      return servicesData;
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Unexpected catalog data");
+      setCatalogUnavailable(false);
+      setServices(data);
+      setRefreshKey(prev => prev + 1);
+      return data;
     } catch (error) {
-      console.error("Failed to load services:", error);
-      if (showLoading) {
-        setServices({});
-        setRefreshKey(prev => prev + 1);
-      }
+      console.error("Failed to load catalog", error);
+      setCatalogUnavailable(true);
       return {};
     } finally {
       if (showLoading) {
         setLoading(false);
       }
     }
-  };
+  }, [catalogRequest]);
 
-  const loadVehicles = async () => {
+  const loadVehicles = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/vehicles");
       const data = await res.json();
@@ -172,10 +100,9 @@ export default function ServicesAdminPage() {
     } catch (error) {
       console.error("Failed to load vehicles:", error);
     }
-  };
+  }, []);
 
-  const loadImages = async (category: string) => {
-    setLoadingImages(true);
+  const loadImages = useCallback(async (category: string) => {
     try {
       const res = await fetch(`/api/admin/service-images?category=${category}`);
       const data = await res.json();
@@ -186,7 +113,11 @@ export default function ServicesAdminPage() {
     } finally {
       setLoadingImages(false);
     }
-  };
+  }, []);
+  useDeferredLoad(loadServices, undefined);
+  useDeferredLoad(loadVehicles, undefined);
+  useDeferredLoad(loadImages, selectedCategory, !!selectedCategory && showAddForm);
+
 
   // Get available models from vehicles (not from services)
   // Normalize selectedBrand for comparison
@@ -209,10 +140,9 @@ export default function ServicesAdminPage() {
   const normalizedModelForServices = selectedModel.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
   
   // Try to find services with normalized keys first, then try original keys
-  let brandData = services[normalizedBrandForServices] || services[selectedBrand];
-  let modelData = brandData?.[normalizedModelForServices] || brandData?.[selectedModel];
+  const brandData = services[normalizedBrandForServices] || services[selectedBrand];
+  const modelData = brandData?.[normalizedModelForServices] || brandData?.[selectedModel];
   const yearData = modelData?.[selectedYear] as Record<string, ServiceOption[]> | undefined;
-  const availableCategories = yearData ? Object.keys(yearData) : [];
 
   // Collect all services with vehicle information
   const getAllServices = (): ServiceWithVehicle[] => {
@@ -374,7 +304,7 @@ export default function ServicesAdminPage() {
         const normalizedModel = selectedModel.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
         
         
-        const response = await fetch("/api/admin/services", {
+        const response = await catalogRequest("/api/admin/services", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -388,7 +318,7 @@ export default function ServicesAdminPage() {
         });
         
         if (!response.ok) {
-          let errorData: any = {};
+          let errorData: { message?: string; error?: string; details?: unknown } = {};
           let errorText = "";
           
           try {
@@ -399,7 +329,7 @@ export default function ServicesAdminPage() {
             // Try to parse as JSON
             try {
               errorData = JSON.parse(errorText);
-            } catch (parseError) {
+            } catch {
               console.error("Failed to parse error as JSON, using raw text");
               errorData = { error: errorText || `HTTP ${response.status}: ${response.statusText}` };
             }
@@ -441,7 +371,7 @@ export default function ServicesAdminPage() {
         const normalizedModel = selectedModel.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
         
         
-        const response = await fetch("/api/admin/services", {
+        const response = await catalogRequest("/api/admin/services", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -454,7 +384,7 @@ export default function ServicesAdminPage() {
         });
         
         if (!response.ok) {
-          let errorData: any = {};
+          let errorData: { message?: string; error?: string; details?: unknown } = {};
           let errorText = "";
           
           try {
@@ -465,7 +395,7 @@ export default function ServicesAdminPage() {
             // Try to parse as JSON
             try {
               errorData = JSON.parse(errorText);
-            } catch (parseError) {
+            } catch {
               console.error("Failed to parse error as JSON, using raw text");
               errorData = { error: errorText || `HTTP ${response.status}: ${response.statusText}` };
             }
@@ -540,6 +470,11 @@ export default function ServicesAdminPage() {
     <div className="container-padded mx-auto max-w-6xl py-6 sm:py-12 px-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4">
         <h1 className="text-2xl sm:text-3xl font-semibold">{t('manageServices')}</h1>
+        {catalogUnavailable && (
+          <div role="alert" className="p-3 text-red-700 dark:text-red-300">
+            Не удалось обновить каталог. <button type="button" className="underline" onClick={() => loadServices()}>Повторить</button>
+          </div>
+        )}
         <Link href="/admin" className="text-sm text-zinc-600 hover:underline w-full sm:w-auto text-center sm:text-left">{t('backToAdmin')}</Link>
       </div>
 
@@ -688,7 +623,7 @@ export default function ServicesAdminPage() {
                       </td>
                     </tr>
                   ) : (
-                    filteredAllServices.map((service, idx) => (
+                    filteredAllServices.map((service) => (
                       <tr key={`${service.brand}-${service.model}-${service.year}-${service.category}-${service.index}-${refreshKey}`} className="border-t border-[var(--border-color)] hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                         <td className="px-4 py-3">
                           <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-lg overflow-hidden border-2 border-[var(--border-color)] bg-silver/20 dark:bg-zinc-800/30">
@@ -773,8 +708,8 @@ export default function ServicesAdminPage() {
                                 const normalizedModel = service.model.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
                                 
                                 // Try all possible key combinations
-                                let brandData: any = null;
-                                let modelData: any = null;
+                                let brandData: Catalog[string] | undefined;
+                                let modelData: Catalog[string][string] | undefined;
                                 let yearData: Record<string, ServiceOption[]> | undefined = undefined;
                                 let categoryArray: ServiceOption[] | undefined = undefined;
                                 
@@ -884,7 +819,7 @@ export default function ServicesAdminPage() {
                                 
                                 try {
                                   // Try to delete with both normalized and original values
-                                  const res = await fetch("/api/admin/services", {
+                                  const res = await catalogRequest("/api/admin/services", {
                                     method: "DELETE",
                                     headers: { "Content-Type": "application/json" },
                                     body: JSON.stringify({
@@ -897,7 +832,7 @@ export default function ServicesAdminPage() {
                                   });
                                   if (res.ok) {
                                     // Optimistically remove the service from UI
-                                    setServices((prevServices: any) => {
+                                    setServices((prevServices: Catalog) => {
                                       const newServices = { ...prevServices };
                                       if (newServices[service.brand]?.[service.model]?.[service.year]?.[service.category]) {
                                         const categoryArray = [...newServices[service.brand][service.model][service.year][service.category]];
@@ -1016,8 +951,8 @@ export default function ServicesAdminPage() {
                         const normalizedModel = service.model.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
                         
                         // Try all possible key combinations
-                        let brandData: any = null;
-                        let modelData: any = null;
+                        let brandData: Catalog[string] | undefined;
+                        let modelData: Catalog[string][string] | undefined;
                         let yearData: Record<string, ServiceOption[]> | undefined = undefined;
                         let categoryArray: ServiceOption[] | undefined = undefined;
                         
@@ -1120,7 +1055,7 @@ export default function ServicesAdminPage() {
                         if (!confirm(`Are you sure you want to delete "${service.title}"?`)) return;
                         
                         try {
-                          const res = await fetch("/api/admin/services", {
+                          const res = await catalogRequest("/api/admin/services", {
                             method: "DELETE",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
@@ -1133,7 +1068,7 @@ export default function ServicesAdminPage() {
                           });
                           if (res.ok) {
                             // Optimistically remove the service from UI
-                            setServices((prevServices: any) => {
+                            setServices((prevServices: Catalog) => {
                               const newServices = { ...prevServices };
                               if (newServices[service.brand]?.[service.model]?.[service.year]?.[service.category]) {
                                 const categoryArray = [...newServices[service.brand][service.model][service.year][service.category]];
@@ -1329,7 +1264,7 @@ export default function ServicesAdminPage() {
                     <div className="mt-2">
                       <div className="text-xs text-zinc-500 mb-2">Preview:</div>
                       <div className="relative w-full h-48 rounded-lg overflow-hidden border border-[var(--border-color)] bg-silver/10">
-                        <img
+                        <Image fill unoptimized
                           src={formData.image}
                           alt="Preview"
                           className="w-full h-full object-cover"
@@ -1349,7 +1284,7 @@ export default function ServicesAdminPage() {
                       <div className="mt-1 text-xs text-zinc-400 break-all">{formData.image}</div>
                       {formData.image && !formData.image.startsWith(`/services/${selectedCategory}/`) && (
                         <div className="mt-1 text-xs text-yellow-600 dark:text-yellow-400">
-                          ⚠️ Warning: This image path doesn't match the selected category. Please select an image from the dropdown above.
+                          ⚠️ Warning: This image path doesn’t match the selected category. Please select an image from the dropdown above.
                         </div>
                       )}
                     </div>
@@ -1380,7 +1315,7 @@ export default function ServicesAdminPage() {
                       <div className="mt-2">
                         <div className="text-xs text-zinc-500 mb-2">Preview:</div>
                         <div className="relative w-full h-48 rounded-lg overflow-hidden border border-[var(--border-color)] bg-silver/10">
-                          <img
+                          <Image fill unoptimized
                             src={formData.image}
                             alt="Preview"
                             className="w-full h-full object-cover"
@@ -1607,7 +1542,7 @@ export default function ServicesAdminPage() {
                         if (!confirm(`Are you sure you want to delete "${service.title}"?`)) return;
                         
                         try {
-                          const res = await fetch("/api/admin/services", {
+                          const res = await catalogRequest("/api/admin/services", {
                             method: "DELETE",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({
@@ -1620,7 +1555,7 @@ export default function ServicesAdminPage() {
                           });
                           if (res.ok) {
                             // Optimistically remove the service from UI
-                            setServices((prevServices: any) => {
+                            setServices((prevServices: Catalog) => {
                               const newServices = { ...prevServices };
                               if (newServices[selectedBrand]?.[selectedModel]?.[selectedYear]?.[selectedCategory]) {
                                 const categoryArray = [...newServices[selectedBrand][selectedModel][selectedYear][selectedCategory]];

@@ -51,9 +51,6 @@ export default function Footer() {
         </div>
         <div className="border-t border-[var(--border-color)] pt-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-              <a href="mailto:hello@britline-jlr.com" className="hover:text-[var(--accent-gold)]">hello@britline-jlr.com</a>
-            </div>
             <div className="flex items-center gap-4">
               <a
                 href="https://t.me/Britline_centr"

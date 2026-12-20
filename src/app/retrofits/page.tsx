@@ -88,8 +88,7 @@ export default function RetrofitsPage() {
                   alt={service.alt}
                   fill
                   className="object-cover transition-transform duration-700 hover:scale-[1.035]"
-                  sizes="(max-width: 1024px) 100vw, 33vw"
-                  unoptimized
+                  sizes="(max-width: 1023px) 90vw, 350px"
                 />
               </div>
               <div className="p-6 sm:p-7">
@@ -142,8 +141,7 @@ export default function RetrofitsPage() {
                   alt={isRu ? "Оригинальный ключ Jaguar" : "Original Jaguar key"}
                   fill
                   className="object-contain p-3 transition-transform duration-700 hover:scale-[1.035]"
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  unoptimized
+                  sizes="(max-width: 767px) 45vw, 260px"
                 />
               </div>
               <div className="relative min-h-[130px] bg-white">
@@ -152,8 +150,7 @@ export default function RetrofitsPage() {
                   alt={isRu ? "Оригинальный ключ Land Rover, вид спереди" : "Original Land Rover key, front view"}
                   fill
                   className="object-contain p-2 transition-transform duration-700 hover:scale-[1.035]"
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  unoptimized
+                  sizes="(max-width: 767px) 45vw, 260px"
                 />
               </div>
               <div className="relative min-h-[130px] bg-white">
@@ -162,8 +159,7 @@ export default function RetrofitsPage() {
                   alt={isRu ? "Оригинальный ключ Land Rover, вид сзади" : "Original Land Rover key, rear view"}
                   fill
                   className="object-contain p-2 transition-transform duration-700 hover:scale-[1.035]"
-                  sizes="(max-width: 768px) 50vw, 25vw"
-                  unoptimized
+                  sizes="(max-width: 767px) 45vw, 260px"
                 />
               </div>
             </div>
@@ -193,7 +189,7 @@ export default function RetrofitsPage() {
 
         <div className="mt-10 flex flex-wrap items-center gap-4">
           <Link
-            href="/contact"
+            href="/#consultation"
             className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--accent-gold)] px-8 py-3 font-semibold text-white transition-opacity hover:opacity-90"
           >
             {isRu ? "Записаться" : "Book a visit"}

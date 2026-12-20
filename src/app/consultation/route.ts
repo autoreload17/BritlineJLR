@@ -1,4 +1,4 @@
-import { inquiryReasons } from "@/lib/consultation";
+import { inquiryReasons, validVehicleId, vehicleIdHint } from "@/lib/consultation";
 import { submitOrder } from "@/lib/order-submission";
 import { translations } from "@/lib/translations";
 import { NextResponse } from "next/server";
@@ -11,7 +11,7 @@ const headers = {
 export function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const status = searchParams.get("status");
-  if (status !== "sent" && status !== "error") {
+  if (status !== "sent" && status !== "error" && status !== "vin" && status !== "chassis") {
     return new Response(null, { status: 307, headers: { ...headers, Location: "/#consultation" } });
   }
 
@@ -19,7 +19,7 @@ export function GET(request: Request) {
   const title = language === "ru" ? "Оставить заявку" : "Request a consultation";
   const message = status === "sent"
     ? translations[language].requestSubmitted
-    : translations[language].failedToSubmitRequest;
+    : status === "vin" || status === "chassis" ? vehicleIdHint(language === "ru", status === "chassis") : translations[language].failedToSubmitRequest;
   const back = language === "ru" ? "Вернуться к форме" : "Back to form";
 
   return new Response(
@@ -59,6 +59,9 @@ export async function POST(request: Request) {
   const name = fields?.get("name");
   const vin = fields?.get("vin");
   const contact = fields?.get("contact");
+  const chassis = fields?.get("chassis") === "on";
+  const key = fields?.get("submissionId");
+  const invalidId = typeof vin === "string" && !validVehicleId(vin, chassis);
   const reason = inquiryReasons.find(({ value }) => value === fields?.get("reason"));
   const description = fields?.get("description");
   const valid =
@@ -70,17 +73,18 @@ export async function POST(request: Request) {
   const result = valid
     ? await submitOrder({
         customerName: name.trim(),
-        vehicleVIN: vin.trim().toUpperCase(),
+        vehicleVIN: vin,
+        chassis,
         contact: contact.trim(),
         comment: `${reason[language]}\n${description.trim()}`,
         items: [],
-      }, request.headers.get("Idempotency-Key") ?? undefined)
+      }, request.headers.get("Idempotency-Key") ?? (typeof key === "string" ? key : undefined))
     : { status: 400, body: { error: "Invalid consultation fields" } };
 
   if (isJson) {
     return NextResponse.json(result.body, { headers, status: result.status });
   }
 
-  const feedback = new URLSearchParams({ lang: language, status: result.status === 200 ? "sent" : "error" });
+  const feedback = new URLSearchParams({ lang: language, status: result.status === 200 ? "sent" : invalidId ? (chassis ? "chassis" : "vin") : "error" });
   return new Response(null, { status: 303, headers: { ...headers, Location: `/consultation?${feedback}` } });
 }

@@ -1,5 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useDeferredLoad } from "@/components/useDeferredLoad";
+import { useCatalogRequest } from "@/components/useCatalogRequest";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -24,7 +26,7 @@ export default function WorksAdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [availableImages, setAvailableImages] = useState<string[]>([]);
-  const [loadingImages, setLoadingImages] = useState(false);
+  const [loadingImages, setLoadingImages] = useState(true);
 
   const [formData, setFormData] = useState<Omit<Work, "id" | "createdAt" | "order">>({
     images: [],
@@ -34,62 +36,29 @@ export default function WorksAdminPage() {
     descriptionRu: "",
   });
 
-  useEffect(() => {
-    loadWorks();
-    loadImages();
-    
-    // Auto-refresh every 10 seconds (silently)
-    const interval = setInterval(() => {
-      loadWorks(false);
-    }, 10000);
-    
-    const handleFocus = () => {
-      loadWorks(false);
-    };
-    window.addEventListener('focus', handleFocus);
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, []);
-
-  const loadWorks = async (showLoading = true) => {
+  const catalogRequest = useCatalogRequest();
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const loadWorks = useCallback(async (showLoading = true) => {
     try {
-      if (showLoading) {
-        setLoading(true);
-      }
-      const res = await fetch("/api/admin/works");
+      const res = await catalogRequest("/api/admin/works");
       const data = await res.json();
-      const worksArray = Array.isArray(data) ? data : [];
-      
-      setWorks(prevWorks => {
-        const prevIds = prevWorks.map(w => w.id).sort().join(',');
-        const newIds = worksArray.map(w => w.id).sort().join(',');
-        if (prevIds !== newIds || prevWorks.length !== worksArray.length) {
-          setRefreshKey(prev => prev + 1);
-          return worksArray;
-        }
-        return prevWorks;
-      });
-      
-      return worksArray;
+      if (!Array.isArray(data)) throw new Error("Unexpected catalog data");
+      setCatalogUnavailable(false);
+      setWorks(data);
+      setRefreshKey(prev => prev + 1);
+      return data;
     } catch (error) {
-      console.error("Failed to load works:", error);
-      if (showLoading) {
-        setWorks([]);
-        setRefreshKey(prev => prev + 1);
-      }
+      console.error("Failed to load catalog", error);
+      setCatalogUnavailable(true);
       return [];
     } finally {
       if (showLoading) {
         setLoading(false);
       }
     }
-  };
+  }, [catalogRequest]);
 
-  const loadImages = async () => {
-    setLoadingImages(true);
+  const loadImages = useCallback(async () => {
     try {
       // Load images from /public/our-works/ directory
       const res = await fetch("/api/admin/work-images");
@@ -101,7 +70,10 @@ export default function WorksAdminPage() {
     } finally {
       setLoadingImages(false);
     }
-  };
+  }, []);
+  useDeferredLoad(loadWorks, undefined);
+  useDeferredLoad(loadImages, undefined);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,7 +97,7 @@ export default function WorksAdminPage() {
       const workData = { ...formData, images: filteredImages };
       if (editingId) {
         // Update existing work
-        const res = await fetch("/api/admin/works", {
+        const res = await catalogRequest("/api/admin/works", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: editingId, ...workData }),
@@ -137,7 +109,7 @@ export default function WorksAdminPage() {
         }
       } else {
         // Create new work
-        const res = await fetch("/api/admin/works", {
+        const res = await catalogRequest("/api/admin/works", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(workData),
@@ -203,7 +175,7 @@ export default function WorksAdminPage() {
       setWorks(prevWorks => prevWorks.filter(w => w.id !== id));
       setRefreshKey(prev => prev + 1);
 
-      const res = await fetch("/api/admin/works", {
+      const res = await catalogRequest("/api/admin/works", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
@@ -223,7 +195,7 @@ export default function WorksAdminPage() {
 
   const handleMove = async (id: string, direction: "up" | "down") => {
     try {
-      const res = await fetch("/api/admin/works", {
+      const res = await catalogRequest("/api/admin/works", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, direction }),
@@ -252,6 +224,11 @@ export default function WorksAdminPage() {
     <div className="container-padded mx-auto max-w-6xl py-6 sm:py-12 px-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4">
         <h1 className="text-2xl sm:text-3xl font-semibold">{t('manageWorks')}</h1>
+        {catalogUnavailable && (
+          <div role="alert" className="p-3 text-red-700 dark:text-red-300">
+            Не удалось обновить каталог. <button type="button" className="underline" onClick={() => loadWorks()}>Повторить</button>
+          </div>
+        )}
         <Link
           href="/admin"
           className="text-sm text-[var(--accent-gold)] hover:underline"

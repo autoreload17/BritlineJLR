@@ -1,5 +1,7 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useDeferredLoad } from "@/components/useDeferredLoad";
+import { useCatalogRequest } from "@/components/useCatalogRequest";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -33,67 +35,29 @@ export default function VehiclesAdminPage() {
     years: [{ value: "", label: "" }],
   });
 
-  useEffect(() => {
-    loadVehicles();
-    
-    // Auto-refresh every 10 seconds (silently, without loading indicator)
-    const interval = setInterval(() => {
-      loadVehicles(false);
-    }, 10000);
-    
-    // Refresh when window gains focus (silently)
-    const handleFocus = () => {
-      loadVehicles(false);
-    };
-    window.addEventListener('focus', handleFocus);
-    
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, []);
-
-  useEffect(() => {
-    loadImages(formData.brand);
-  }, [formData.brand]);
-
-  const loadVehicles = async (showLoading = true) => {
+  const catalogRequest = useCatalogRequest();
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const loadVehicles = useCallback(async (showLoading = true) => {
     try {
-      if (showLoading) {
-        setLoading(true);
-      }
-      const res = await fetch("/api/admin/vehicles");
+      const res = await catalogRequest("/api/admin/vehicles");
       const data = await res.json();
-      const vehiclesArray = Array.isArray(data) ? data : [];
-      
-      // Only update if data actually changed
-      setVehicles(prevVehicles => {
-        const prevIds = prevVehicles.map((v, i) => `${i}-${v.brand}-${v.value}`).sort().join(',');
-        const newIds = vehiclesArray.map((v, i) => `${i}-${v.brand}-${v.value}`).sort().join(',');
-        if (prevIds !== newIds || prevVehicles.length !== vehiclesArray.length) {
-          setRefreshKey(prev => prev + 1);
-          return vehiclesArray;
-        }
-        return prevVehicles;
-      });
-      
-      return vehiclesArray;
+      if (!Array.isArray(data)) throw new Error("Unexpected catalog data");
+      setCatalogUnavailable(false);
+      setVehicles(data);
+      setRefreshKey(prev => prev + 1);
+      return data;
     } catch (error) {
-      console.error("Failed to load vehicles:", error);
-      if (showLoading) {
-        setVehicles([]);
-        setRefreshKey(prev => prev + 1);
-      }
+      console.error("Failed to load catalog", error);
+      setCatalogUnavailable(true);
       return [];
     } finally {
       if (showLoading) {
         setLoading(false);
       }
     }
-  };
+  }, [catalogRequest]);
 
-  const loadImages = async (brand: string) => {
-    setLoadingImages(true);
+  const loadImages = useCallback(async (brand: string) => {
     try {
       const res = await fetch(`/api/admin/vehicle-images?brand=${brand}`);
       const data = await res.json();
@@ -104,7 +68,10 @@ export default function VehiclesAdminPage() {
     } finally {
       setLoadingImages(false);
     }
-  };
+  }, []);
+  useDeferredLoad(loadVehicles, undefined);
+  useDeferredLoad(loadImages, formData.brand);
+
 
   const handleAddYear = () => {
     setFormData({
@@ -140,13 +107,13 @@ export default function VehiclesAdminPage() {
     try {
       let response;
       if (editingIndex !== null) {
-        response = await fetch("/api/admin/vehicles", {
+        response = await catalogRequest("/api/admin/vehicles", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ index: editingIndex, vehicle: formData }),
         });
       } else {
-        response = await fetch("/api/admin/vehicles", {
+        response = await catalogRequest("/api/admin/vehicles", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(formData),
@@ -154,7 +121,7 @@ export default function VehiclesAdminPage() {
       }
       
       if (!response.ok) {
-        let errorData: any = {};
+        let errorData: { message?: string; error?: string; details?: unknown } = {};
         let errorText = "";
         try {
           errorText = await response.text();
@@ -163,7 +130,7 @@ export default function VehiclesAdminPage() {
           } catch {
             errorData = { error: errorText || `HTTP ${response.status}` };
           }
-        } catch (e) {
+        } catch {
           errorData = { error: `HTTP ${response.status}: ${response.statusText}` };
         }
         
@@ -199,14 +166,14 @@ export default function VehiclesAdminPage() {
     const newIndex = direction === "up" ? index - 1 : index + 1;
 
     try {
-      const response = await fetch("/api/admin/vehicles", {
+      const response = await catalogRequest("/api/admin/vehicles", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fromIndex: index, toIndex: newIndex }),
       });
       
       if (!response.ok) {
-        let errorData: any = {};
+        let errorData: { message?: string; error?: string; details?: unknown } = {};
         try {
           const errorText = await response.text();
           try {
@@ -234,14 +201,14 @@ export default function VehiclesAdminPage() {
     if (!confirm(t('areYouSureDeleteVehicle'))) return;
 
     try {
-      const response = await fetch("/api/admin/vehicles", {
+      const response = await catalogRequest("/api/admin/vehicles", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ index }),
       });
       
       if (!response.ok) {
-        let errorData: any = {};
+        let errorData: { message?: string; error?: string; details?: unknown } = {};
         try {
           const errorText = await response.text();
           try {
@@ -277,6 +244,11 @@ export default function VehiclesAdminPage() {
     <div className="container-padded mx-auto max-w-6xl py-6 sm:py-12 px-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4">
         <h1 className="text-2xl sm:text-3xl font-semibold">{t('manageVehicles')}</h1>
+        {catalogUnavailable && (
+          <div role="alert" className="p-3 text-red-700 dark:text-red-300">
+            Не удалось обновить каталог. <button type="button" className="underline" onClick={() => loadVehicles()}>Повторить</button>
+          </div>
+        )}
         <Link href="/admin" className="text-sm text-zinc-600 hover:underline w-full sm:w-auto text-center sm:text-left">{t('backToAdmin')}</Link>
       </div>
 
@@ -441,7 +413,7 @@ export default function VehiclesAdminPage() {
                     <div className="mt-2">
                       <div className="text-xs text-zinc-500 dark:text-zinc-400 mb-2">{t('preview')}</div>
                       <div className="relative w-full h-48 rounded-lg overflow-hidden border border-[var(--border-color)] bg-silver/10">
-                        <img
+                        <Image fill unoptimized
                           src={formData.image}
                           alt="Preview"
                           className="w-full h-full object-cover"
@@ -553,7 +525,7 @@ export default function VehiclesAdminPage() {
                       {displayName.toUpperCase()} ({brandVehicles.length})
                     </h2>
                     <div className="space-y-4" key={`${brand}-list-${refreshKey}`}>
-                      {brandVehicles.map((vehicle, localIndex) => {
+                      {brandVehicles.map((vehicle) => {
                         const globalIndex = vehicles.findIndex(v => v === vehicle);
                         return (
                           <div key={`${globalIndex}-${refreshKey}`} className="rounded-2xl border-2 border-[var(--border-color)] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -629,7 +601,7 @@ export default function VehiclesAdminPage() {
         // Filtered view (single brand)
         return (
           <div className="space-y-4" key={`filtered-${refreshKey}`}>
-            {filteredVehicles.map((vehicle, localIndex) => {
+            {filteredVehicles.map((vehicle) => {
               const globalIndex = vehicles.findIndex(v => v === vehicle);
               return (
                 <div key={`${globalIndex}-${refreshKey}`} className="rounded-2xl border-2 border-[var(--border-color)] p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

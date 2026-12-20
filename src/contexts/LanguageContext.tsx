@@ -14,10 +14,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(defaultLanguage);
 
   useEffect(() => {
-    const savedLanguage = localStorage.getItem('language');
-    if (savedLanguage === 'en' || savedLanguage === 'ru') {
-      setLanguageState(savedLanguage);
-    }
+    const sync = () => {
+      try {
+        const saved = localStorage.getItem("language");
+        if (saved === "en" || saved === "ru") setLanguageState(saved);
+      } catch { /* storage disabled */ }
+    };
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
   }, []);
 
   useEffect(() => {
@@ -26,7 +31,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
-    localStorage.setItem('language', lang);
+    try { localStorage.setItem('language', lang); } catch { /* storage disabled */ }
   };
 
   const t = (key: TranslationKey): string => {

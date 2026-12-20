@@ -55,7 +55,7 @@ export default function AdditionalServicesPage() {
 
         <div className="mt-10 sm:mt-12">
           <Link
-            href="/contact"
+            href="/#consultation"
             className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--accent-gold)] px-7 py-3 font-semibold text-white transition-opacity hover:opacity-90"
           >
             {isRu ? "Записаться" : "Book a visit"}

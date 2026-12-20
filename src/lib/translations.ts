@@ -16,7 +16,7 @@ export const translations = {
     selectBrand: 'Select Brand',
     selectModel: 'Select Model',
     selectYear: 'Select Year',
-    goToServices: 'Go to services',
+    goToServices: 'Learn more',
     
     // Services
     featuresActivation: 'FEATURES ACTIVATION',
@@ -29,7 +29,7 @@ export const translations = {
     remove: 'REMOVE',
     details: 'Details',
     clearCart: 'Clear Cart',
-    getAnOffer: 'GET AN OFFER',
+    getAnOffer: 'BOOK A VISIT',
     getAListOfServices: 'Get a list of services',
     
     // Order form
@@ -369,7 +369,7 @@ export const translations = {
     selectBrand: 'Выберите марку',
     selectModel: 'Выберите модель',
     selectYear: 'Выберите год',
-    goToServices: 'Записаться',
+    goToServices: 'Подробнее',
     
     // Services
     featuresActivation: 'АКТИВАЦИЯ ФУНКЦИЙ',

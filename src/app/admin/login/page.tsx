@@ -30,7 +30,7 @@ export default function AdminLoginPage() {
       } else {
         setError(t('invalidPassword'));
       }
-    } catch (err) {
+    } catch {
       setError(t('loginFailed'));
     } finally {
       setLoading(false);

@@ -1,4 +1,4 @@
-import type { Order } from "@/lib/order-store";
+import type { Order } from "./order-store";
 
 interface TelegramMessage {
   chat_id: string;
@@ -10,13 +10,15 @@ function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export async function sendTelegramNotification(message: string): Promise<number | undefined> {
+export async function sendTelegramNotification(message: string): Promise<
+  { status: "sent"; messageId: number } | { status: "retry" | "uncertain" | "failed"; retryAfter?: number }
+> {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
   if (!botToken || !chatId) {
     console.warn('[Telegram] Bot token or chat ID not configured');
-    return undefined;
+    return { status: "failed" };
   }
 
   try {
@@ -39,20 +41,24 @@ export async function sendTelegramNotification(message: string): Promise<number 
 
     if (!response.ok) {
       console.error("[Telegram] Failed to send message. HTTP status:", response.status);
-      return undefined;
+      if (response.status === 429 || response.status >= 500) {
+        const body = await response.json().catch(() => null);
+        return { status: "retry", retryAfter: Number(body?.parameters?.retry_after) || 0 };
+      }
+      return { status: "failed" };
     }
 
     const result = await response.json();
     const messageId = result?.result?.message_id;
     if (result?.ok === true && typeof messageId === "number" && Number.isSafeInteger(messageId) && messageId > 0) {
-      return messageId;
+      return { status: "sent", messageId };
     }
     console.error("[Telegram] Response did not confirm the message");
   } catch (error) {
     const errorType = error instanceof Error ? error.name : "unknown";
     console.error("[Telegram] Error sending notification:", errorType);
   }
-  return undefined;
+  return { status: "uncertain" };
 }
 
 export function formatOrderMessage(order: Order): string {
@@ -62,11 +68,11 @@ export function formatOrderMessage(order: Order): string {
     ? visibleItems
         .map((item, index) => {
           const title = escapeHtml(Array.from(item.title || "Service").slice(0, 80).join(""));
-          const price = escapeHtml(Array.from(item.price || "£0").slice(0, 25).join(""));
-          return `${index + 1}. ${title}\n   💷 ${price}`;
+          const price = escapeHtml(Array.from(item.price || "").slice(0, 25).join(""));
+          return `${index + 1}. ${title} ${price}`;
         })
         .join('\n\n')
-    : 'Нет услуг';
+    : "";
   const remainingItems = items.length - visibleItems.length;
 
   const vehicleInfo = vehicle.brand && vehicle.model && vehicle.year
@@ -75,6 +81,7 @@ export function formatOrderMessage(order: Order): string {
 
   const orderId = order.id ? order.id.replace('order-', '') : 'N/A';
   const date = new Date(order.createdAt || Date.now()).toLocaleString('ru-RU', {
+    timeZone: 'Europe/Minsk',
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -82,24 +89,21 @@ export function formatOrderMessage(order: Order): string {
     minute: '2-digit',
   });
 
-  return `🆕 <b>Новый заказ!</b>
-
-📋 <b>Заказ #${orderId}</b>
-📅 ${date}
-
-👤 <b>Клиент:</b>
-   Имя: ${escapeHtml(order.customerName || 'Не указано')}
-   Контакт: ${escapeHtml(order.contact || 'Не указано')}
-   VIN: ${escapeHtml(order.vehicleVIN || 'Не указано')}
-
-🚗 <b>Автомобиль:</b>
-   ${escapeHtml(vehicleInfo)}${order.comment ? `\n💬 ${escapeHtml(order.comment)}` : ''}
-
-📦 <b>Услуги (${items.length}):</b>
-${itemsList}${remainingItems > 0 ? `\nОстальные позиции (${remainingItems}) в админке.` : ""}
-
-💰 <b>Итого: ${escapeHtml(order.total || '£0')}</b>
-
-📊 Статус: ${order.status || 'pending'}`.trim();
+  const inquiry = items.length === 0;
+  const lines = [
+    inquiry ? "🆕 <b>Новая заявка</b>" : "🆕 <b>Новый заказ</b>",
+    "#" + orderId.slice(-10).toUpperCase() + " · " + date + " (Минск)",
+    "",
+    "Имя: " + escapeHtml(order.customerName),
+    "Контакт: " + escapeHtml(order.contact),
+    (order.chassis ? "Кузов: " : "VIN: ") + escapeHtml(order.vehicleVIN),
+  ];
+  if (order.vehicleModel || vehicle.model) lines.push("Автомобиль: " + escapeHtml(vehicleInfo));
+  if (order.comment) lines.push("", escapeHtml(order.comment));
+  if (!inquiry) {
+    lines.push("", "<b>Услуги (" + items.length + ")</b>", itemsList);
+    if (remainingItems > 0) lines.push("Остальные позиции (" + remainingItems + ") в админке.");
+    if (order.total) lines.push("", "<b>Итого: " + escapeHtml(order.total) + "</b>");
+  }
+  return lines.join("\n");
 }
-

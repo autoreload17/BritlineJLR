@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useCartStore } from "@/store/cart";
 import { useLanguage } from "@/contexts/LanguageContext";
 import ServiceCard from "./ServiceCard";
-import Link from "next/link";
+import { checkVehicleId, VehicleIdField } from "@/components/VehicleIdField";
+import { completeSubmission, submissionKey } from "@/lib/submission-key";
+import Image from "next/image";
 
 type ServiceOption = {
   title: string;
@@ -26,7 +28,7 @@ type ServicesPageClientProps = {
 
 export default function ServicesPageClient({ brand, model, year, categoriesData }: ServicesPageClientProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   
   const categoryLabels: Record<string, string> = {
     "features-activation": t('featuresActivation'),
@@ -38,12 +40,12 @@ export default function ServicesPageClient({ brand, model, year, categoriesData 
   const availableCategories = Object.keys(categoriesData).filter(
     catKey => categoriesData[catKey] && Array.isArray(categoriesData[catKey]) && categoriesData[catKey].length > 0
   );
-  const [activeCategory, setActiveCategory] = useState(availableCategories[0] || "");
+  const [selectedCategory, setActiveCategory] = useState("");
+  const activeCategory = availableCategories.includes(selectedCategory) ? selectedCategory : availableCategories[0] ?? "";
   const [showCart, setShowCart] = useState(false);
   const [showOrderForm, setShowOrderForm] = useState(false);
   const [orderFormData, setOrderFormData] = useState({
     name: "",
-    vin: "",
     contact: "",
   });
   const [submitting, setSubmitting] = useState(false);
@@ -55,15 +57,6 @@ export default function ServicesPageClient({ brand, model, year, categoriesData 
   const clearCart = useCartStore((state) => state.clearCart);
   const checkAndClearForNewVehicle = useCartStore((state) => state.checkAndClearForNewVehicle);
 
-  // Update active category when categoriesData changes
-  useEffect(() => {
-    if (availableCategories.length > 0 && !availableCategories.includes(activeCategory)) {
-      setActiveCategory(availableCategories[0]);
-    } else if (availableCategories.length > 0 && !activeCategory) {
-      setActiveCategory(availableCategories[0]);
-    }
-  }, [availableCategories, activeCategory]);
-
   // Check and clear cart if vehicle changed
   useEffect(() => {
     checkAndClearForNewVehicle(brand, model, year);
@@ -72,14 +65,17 @@ export default function ServicesPageClient({ brand, model, year, categoriesData 
   // Get options for active category
   const currentOptions = categoriesData[activeCategory] || [];
 
-  const handleOrderSubmit = async (e: React.FormEvent) => {
+  const handleOrderSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting || !checkVehicleId(e.currentTarget, language === "ru")) return;
+    const fields = new FormData(e.currentTarget);
     setSubmitting(true);
 
     try {
       const orderData = {
         customerName: orderFormData.name,
-        vehicleVIN: orderFormData.vin,
+        vehicleVIN: fields.get("vin"),
+        chassis: fields.has("chassis"),
         contact: orderFormData.contact,
         items: items,
         total: totalPrice,
@@ -92,22 +88,23 @@ export default function ServicesPageClient({ brand, model, year, categoriesData 
 
       const res = await fetch("/api/admin/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": await submissionKey("cart", orderData) },
         body: JSON.stringify(orderData),
       });
 
       if (res.ok) {
+        completeSubmission("cart");
         clearCart();
         setShowOrderForm(false);
         setShowCart(false);
-        setOrderFormData({ name: "", vin: "", contact: "" });
+        setOrderFormData({ name: "", contact: "" });
         // Show success message and redirect to home page
         alert(t('orderSubmitted'));
         router.push("/");
       } else {
         alert(t('failedToSubmitOrder'));
       }
-    } catch (error) {
+    } catch {
       alert(t('failedToSubmitOrder'));
     } finally {
       setSubmitting(false);
@@ -229,7 +226,7 @@ export default function ServicesPageClient({ brand, model, year, categoriesData 
                   {items.map((item) => (
                     <div key={item.id} className="flex gap-4 p-4 border border-[var(--border-color)] rounded-lg">
                       <div className="relative w-20 h-20 bg-silver/20 rounded overflow-hidden flex-shrink-0">
-                        <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                        <Image fill unoptimized src={item.image} alt={item.title} className="w-full h-full object-cover" />
                       </div>
                       <div className="flex-1">
                         <h3 className="font-medium text-sm mb-1">{item.title}</h3>
@@ -294,23 +291,16 @@ export default function ServicesPageClient({ brand, model, year, categoriesData 
             <form onSubmit={handleOrderSubmit} className="grid gap-3">
               <input
                 type="text"
-                value={orderFormData.name}
+                value={orderFormData.name} maxLength={120} pattern=".*\S.*"
                 onChange={(e) => setOrderFormData({ ...orderFormData, name: e.target.value })}
                 className="h-12 sm:h-12 rounded-md border-2 border-zinc-200 dark:border-zinc-700 px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
                 placeholder={t('yourName')}
                 required
               />
+              <VehicleIdField className="h-12 rounded-md border-2 border-zinc-200 bg-white px-4 text-base dark:border-zinc-700 dark:bg-[var(--space-black)]" />
               <input
                 type="text"
-                value={orderFormData.vin}
-                onChange={(e) => setOrderFormData({ ...orderFormData, vin: e.target.value })}
-                className="h-12 sm:h-12 rounded-md border-2 border-zinc-200 dark:border-zinc-700 px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
-                placeholder={t('vehicleVINNumber')}
-                required
-              />
-              <input
-                type="text"
-                value={orderFormData.contact}
+                value={orderFormData.contact} maxLength={160} pattern=".*\S.*"
                 onChange={(e) => setOrderFormData({ ...orderFormData, contact: e.target.value })}
                 className="h-12 sm:h-12 rounded-md border-2 border-zinc-200 dark:border-zinc-700 px-4 bg-white dark:bg-[var(--space-black)] text-[var(--foreground)] text-base sm:text-sm font-medium min-h-[44px] focus:border-[var(--accent-gold)] focus:outline-none placeholder:text-zinc-400 dark:placeholder:text-zinc-500"
                 placeholder={t('mobileNumberOrEmail')}
