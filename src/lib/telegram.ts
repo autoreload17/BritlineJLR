@@ -1,84 +1,61 @@
 import type { Order } from "./order-store";
+import { signNotification } from "./site-signing";
 
-interface TelegramMessage {
-  chat_id: string;
-  text: string;
-  parse_mode?: 'HTML' | 'Markdown';
-}
+const endpoint = "https://wriihdvzxfofwmbsgzpz.supabase.co/functions/v1/britline-site-notifications";
+const bot = "britline_core_bot";
+type DeliveryResult =
+  | { status: "sent"; messageId: number }
+  | { status: "retry" | "uncertain" | "failed"; retryAfter?: number };
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-export async function sendTelegramNotification(message: string): Promise<
-  { status: "sent"; messageId: number } | { status: "retry" | "uncertain" | "failed"; retryAfter?: number }
-> {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+async function postToCore(body: string, signature: string) {
+  return fetch(endpoint, {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(16000),
+    headers: { "content-type": "application/json", "x-britline-signature": signature },
+    body,
+  });
+}
 
-  if (!botToken || !chatId || !/^[1-9]\d+$/.test(chatId)) {
-    console.warn('[Telegram] Bot token or chat ID not configured');
-    return { status: "failed" };
-  }
+export async function checkNotificationRoute() {
+  const body = JSON.stringify({source:"britline.netlify.app", action:"check", sentAt:Date.now()});
+  const response = await postToCore(body, await signNotification(body));
+  if (!response.ok) return "HTTP " + response.status;
+  const result = await response.json();
+  return result?.status === "ready" && result.bot === bot ? "ready" : "unavailable";
+}
 
-  const base = `https://api.telegram.org/bot${botToken}`;
-  let botId: number;
-  // Fail closed before transmitting any customer data, even if a different bot works.
+export async function sendTelegramNotification(order: Order): Promise<DeliveryResult> {
+  const body = JSON.stringify({
+    source: "britline.netlify.app", action: "order", sentAt: Date.now(),
+    id: order.id, text: formatOrderMessage(order),
+  });
+  let attempted = false;
   try {
-    const identity = await fetch(base + "/getMe", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(3500),
-    });
-    const info = await identity.json();
-    if (!identity.ok || info?.ok !== true || info.result?.is_bot !== true ||
-        info.result.username?.toLowerCase() !== "britline_core_bot" || !Number.isSafeInteger(info.result.id)) {
-      console.error("[Telegram] Could not verify Britline Core. Notification withheld.");
-      return { status: "retry" };
-    }
-    botId = info.result.id;
-  } catch {
-    return { status: "retry" };
-  }
-  try {
-    const url = base + "/sendMessage";
-    
-    const payload: TelegramMessage = {
-      chat_id: chatId,
-      text: message,
-      parse_mode: 'HTML',
-    };
-
-    const response = await fetch(url, {
-      method: 'POST',
-      redirect: "error",
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(5000),
-    });
-
+    const signature = await signNotification(body);
+    attempted = true;
+    const response = await postToCore(body, signature);
     if (!response.ok) {
-      console.error("[Telegram] Failed to send message. HTTP status:", response.status);
-      if (response.status === 429 || response.status >= 500) {
-        const body = await response.json().catch(() => null);
-        return { status: "retry", retryAfter: Number(body?.parameters?.retry_after) || 0 };
-      }
-      return { status: "failed" };
+      console.error("[Core] Notification HTTP status:", response.status);
+      if ([401, 403, 404, 429, 503].includes(response.status)) return { status: "retry" };
+      return { status: response.status >= 500 ? "uncertain" : "failed" };
     }
-
     const result = await response.json();
-    const messageId = result?.result?.message_id;
-    if (result?.ok === true && result.result?.from?.id === botId &&
-        result.result.chat?.type === "private" && String(result.result.chat.id) === chatId &&
-        typeof messageId === "number" && Number.isSafeInteger(messageId) && messageId > 0) {
-      return { status: "sent", messageId };
+    if (result?.status === "sent" && result.bot === bot && result.id === order.id &&
+        Number.isSafeInteger(result.messageId) && result.messageId > 0) {
+      return { status: "sent", messageId: result.messageId };
     }
-    console.error("[Telegram] Response did not confirm the message");
-  } catch (error) {
-    const errorType = error instanceof Error ? error.name : "unknown";
-    console.error("[Telegram] Error sending notification:", errorType);
+    if (result?.status === "retry" || result?.status === "failed") {
+      console.error("[Core] Notification not sent:", result.status, result.reason);
+      return { status: result.status, retryAfter: Number(result.retryAfter) || 0 };
+    }
+    return { status: "uncertain" };
+  } catch {
+    console.error("[Core] Could not confirm notification", attempted ? "after request" : "before request");
+    return { status: attempted ? "uncertain" : "retry" };
   }
-  return { status: "uncertain" };
 }
 
 export function formatOrderMessage(order: Order): string {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { changeOrder, dequeueNotification, deliveryStatus, queueNotification, readOrder, type Delivery } from "./order-store";
-import { formatOrderMessage, sendTelegramNotification } from "./telegram";
+import { sendTelegramNotification } from "./telegram";
 
 const backoff = [300, 900, 3600];
 
@@ -28,7 +28,7 @@ export async function notifyOrder(id: string, manual = false) {
   }, false);
   if (!claimed) return readOrder(id);
 
-  const result = await sendTelegramNotification(formatOrderMessage(before.order));
+  const result = await sendTelegramNotification(before.order);
   const delay = backoff[attempts - 1];
   const retry = result.status === "retry" && delay !== undefined;
   const delivery: Delivery = {

@@ -1,15 +1,11 @@
 import { queuedNotifications } from "../../src/lib/order-store";
 import { notifyOrder } from "../../src/lib/delivery";
-import { notificationPublicKey } from "../../src/lib/site-signing";
+import { checkNotificationRoute } from "../../src/lib/telegram";
+import { getStore } from "@netlify/blobs";
 
 export const config = { schedule: "*/5 * * * *" };
 
 export default async function retryNotifications() {
-  try {
-    console.info("Britline site public signing key:", await notificationPublicKey());
-  } catch {
-    console.error("Could not initialize the site signing key");
-  }
   const deadline = Date.now() + 20000;
   const ids = await queuedNotifications();
   for (let offset = 0; offset < ids.length && Date.now() < deadline; offset += 4) {
@@ -20,5 +16,18 @@ export default async function retryNotifications() {
         console.error("Could not process Telegram queue entry", id);
       }
     }));
+  }
+  // Verify a newly provisioned integration once, without sending a test message.
+  if (ids.length === 0) {
+    try {
+      const store = getStore({ name: "britline-site-signing", consistency: "strong" });
+      if (!await store.get("verified-v1", {type:"text"})) {
+        const status = await checkNotificationRoute();
+        console.info("Britline Core route:", status);
+        if (status === "ready") await store.set("verified-v1", "ready");
+      }
+    } catch {
+      console.error("Could not verify the Britline Core route");
+    }
   }
 }

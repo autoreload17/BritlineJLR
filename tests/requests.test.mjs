@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import ts from "typescript";
 
 // Isolate each test from the production store, network and local customer data.
 function fixture() {
   const values = new Map(), modules = new Map();
+  const {privateKey} = generateKeyPairSync("ed25519");
+  values.set("notifications-v1", { json:privateKey.export({type:"pkcs8",format:"pem"}) });
   let rev = 0;
   const store = {
     reads: 0,
@@ -16,7 +19,10 @@ function fixture() {
       const item = values.get(key);
       return item ? { data: JSON.parse(item.json), etag: item.etag } : null;
     },
-    async get(key) { return (await this.getWithMetadata(key))?.data ?? null; },
+    async get(key, options) {
+      if (options?.type === "text") return values.get(key)?.json ?? null;
+      return (await this.getWithMetadata(key))?.data ?? null;
+    },
     async list({ prefix }) {
       return { blobs: [...values].filter(([key]) => key.startsWith(prefix)).map(([key,v]) => ({ key, etag:v.etag })) };
     },
@@ -30,13 +36,16 @@ function fixture() {
     },
     async delete(key) { values.delete(key); },
   };
-  const bot = { status: 200, messages: [], username: "britline_core_bot", destination: 42 };
-  const fakeFetch = async (_url, init) => {
-    if (_url.endsWith("/getMe")) return Response.json({ok:true,result:{is_bot:true,id:100,username:bot.username}});
-    bot.messages.push(JSON.parse(init.body).text);
+  const bot = { status: 200, messages: [], username: "britline_core_bot", receiptId: null };
+  const fakeFetch = async (url, init) => {
+    assert.match(url, /^https:\/\/[a-z]+\.supabase\.co\/functions\/v1\/britline-site-notifications$/);
+    const key = createPublicKey(await store.get("notifications-v1", { type:"text" }));
+    assert.ok(verify(null, Buffer.from(init.body), key, Buffer.from(init.headers["x-britline-signature"], "base64")));
+    const {id,text} = JSON.parse(init.body);
+    bot.messages.push(text);
     if (bot.status === 0) throw new Error("Uncertain outcome");
-    return Response.json({ ok: true, result: { message_id: bot.messages.length, from:{id:100},
-      chat:{type:"private",id:bot.destination} } }, { status: bot.status });
+    return Response.json({ status:"sent", bot:bot.username, id:bot.receiptId ?? id, messageId:bot.messages.length },
+      {status:bot.status});
   };
   const require = createRequire(import.meta.url);
   function load(path, dir = process.cwd()) {
@@ -50,7 +59,7 @@ function fixture() {
     });
     const exports = {};
     modules.set(file, exports);
-    const env = { NETLIFY: "true", TELEGRAM_BOT_TOKEN: "mock", TELEGRAM_CHAT_ID: "42" };
+    const env = { NETLIFY: "true" };
     new Function("exports","require","process","fetch",outputText)(
       exports, name => load(name, dirname(file)), { env, cwd: process.cwd }, fakeFetch,
     );
@@ -107,18 +116,26 @@ test("validation and concurrent replays, including native HTML", async () => {
   assert.equal(bot.messages.length,3);
 });
 
-test("the wrong bot gets no customer data and a mismatched receipt cannot confirm delivery", async () => {
+test("a receipt for another bot or another order cannot confirm delivery", async () => {
   const {bot,submit,load} = fixture();
   bot.username = "other_bot";
   const withheld = await (await submit(crypto.randomUUID())).json();
   assert.equal(withheld.telegramDelivered,false);
-  assert.equal(bot.messages.length,0);
-  assert.equal((await load("@/lib/order-store").readOrder(withheld.orderId)).delivery.status,"pending");
+  assert.equal((await load("@/lib/order-store").readOrder(withheld.orderId)).delivery.status,"uncertain");
   bot.username = "britline_core_bot";
-  bot.destination = 43;
+  bot.receiptId = withheld.orderId;
   const mismatch = await (await submit(crypto.randomUUID())).json();
   assert.equal(mismatch.telegramDelivered,false);
   assert.equal((await load("@/lib/order-store").readOrder(mismatch.orderId)).delivery.status,"uncertain");
+});
+
+test("a missing signing key preserves the order and never contacts the relay", async () => {
+  const {store,submit,load,bot} = fixture();
+  await store.delete("notifications-v1");
+  const result = await (await submit(crypto.randomUUID())).json();
+  assert.equal(result.telegramDelivered,false);
+  assert.equal(bot.messages.length,0);
+  assert.equal((await load("@/lib/order-store").readOrder(result.orderId)).delivery.status,"pending");
 });
 
 test("a failed order write never notifies Telegram", async () => {
