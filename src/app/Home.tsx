@@ -431,7 +431,7 @@ export default function Home({ submissionId }: { submissionId: string }) {
     formTitle: isRu ? 'Оставить заявку' : 'Request a consultation',
     formDesc: isRu ? 'Оставьте контакт и VIN. Мы уточним комплектацию и согласуем время визита.' : 'Leave your contact and VIN so we can check your vehicle specification and arrange your visit.',
     inquiryContact: isRu ? 'Телефон, email или ник в соцсети' : 'Phone, email or social media username',
-    inquiryContactExample: isRu ? 'Например, Telegram @username' : 'For example, Telegram @username',
+    inquiryContactExample: isRu ? 'Например, @username' : 'For example, @username',
     inquiryReason: isRu ? 'Причина обращения' : 'Reason for contacting us',
     inquiryReasonPrompt: isRu ? 'Выберите причину' : 'Select a reason',
     inquiryDescription: isRu ? 'Краткое описание' : 'Brief description',
