@@ -7,7 +7,7 @@ import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 import ts from "typescript";
 
 // Isolate each test from the production store, network and local customer data.
-function fixture() {
+function fixture(settings = {}) {
   const values = new Map(), modules = new Map();
   const {privateKey} = generateKeyPairSync("ed25519");
   values.set("notifications-v1", { json:privateKey.export({type:"pkcs8",format:"pem"}) });
@@ -59,7 +59,7 @@ function fixture() {
     });
     const exports = {};
     modules.set(file, exports);
-    const env = { NETLIFY: "true" };
+    const env = { NETLIFY: "true", ...settings };
     new Function("exports","require","process","fetch",outputText)(
       exports, name => load(name, dirname(file)), { env, cwd: process.cwd }, fakeFetch,
     );
@@ -75,6 +75,29 @@ function fixture() {
   }
   return {store,bot,load,submit};
 }
+
+test("admin login distinguishes disabled access from wrong credentials and issues a session only on success", async () => {
+  const password = crypto.randomUUID();
+  const login = async (configured, submitted) => {
+    const {load} = fixture({ADMIN_PASSWORD:configured, NODE_ENV:"production"});
+    return load("@/app/api/admin/login/route").POST(new Request("https://example.invalid/api/admin/login", {
+      method:"POST", body:JSON.stringify({password:submitted}),
+    }));
+  };
+  for (const configured of [undefined, " ", password.slice(0,11)]) {
+    const response = await login(configured,configured);
+    assert.equal(response.status,503);
+    assert.equal(response.headers.has("set-cookie"),false);
+  }
+  const denied = await login(password,"incorrect");
+  assert.equal(denied.status,401);
+  assert.equal(denied.headers.has("set-cookie"),false);
+  const accepted = await login(password,password);
+  assert.equal(accepted.status,200);
+  assert.deepEqual(await accepted.json(),{success:true});
+  assert.match(accepted.headers.get("set-cookie"),/HttpOnly/i);
+  assert.match(accepted.headers.get("set-cookie"),/Secure/i);
+});
 
 test("read failures and stale writers cannot replace any of the four catalogs", async () => {
   for (const key of ["works","car-projects","vehicles","services"]) {

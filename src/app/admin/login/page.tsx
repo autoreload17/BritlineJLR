@@ -5,13 +5,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 
 export default function AdminLoginPage() {
   const { t } = useLanguage();
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const password = new FormData(e.currentTarget).get("password");
     setError("");
     setLoading(true);
 
@@ -22,13 +22,15 @@ export default function AdminLoginPage() {
         body: JSON.stringify({ password }),
       });
 
-      const data = await res.json();
-
-      if (data.success) {
+      if (res.status === 401) {
+        setError(t('invalidPassword'));
+      } else if (res.status === 503) {
+        setError(t('adminLoginUnavailable'));
+      } else if (res.ok && (await res.json()).success) {
         router.push("/admin");
         router.refresh();
       } else {
-        setError(t('invalidPassword'));
+        setError(t('loginFailed'));
       }
     } catch {
       setError(t('loginFailed'));
@@ -45,12 +47,13 @@ export default function AdminLoginPage() {
           <p className="text-sm sm:text-base text-zinc-400">{t('enterPassword')}</p>
         </div>
         
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <input
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              name="password"
+              autoComplete="current-password"
+              aria-label={t('password')}
               placeholder={t('password')}
               className="w-full h-14 sm:h-12 rounded-full border border-white/20 bg-white/10 px-4 text-base sm:text-sm text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-[var(--accent-gold)]"
               required
@@ -59,7 +62,7 @@ export default function AdminLoginPage() {
           </div>
           
           {error && (
-            <div className="text-red-400 text-sm text-center">{error}</div>
+            <div role="alert" className="text-red-400 text-sm text-center">{error}</div>
           )}
           
           <button

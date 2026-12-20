@@ -8,8 +8,6 @@
   NODE_VERSION = "20"
   # Don't set NODE_ENV=production here - let Netlify handle it
   # This allows devDependencies to be installed (needed for Next.js build)
-  # Exclude ADMIN_PASSWORD from secrets scanning (it's expected in server-side code)
-  SECRETS_SCAN_OMIT_KEYS = "ADMIN_PASSWORD"
 
 # Headers for proper caching and security
 [[headers]]
