@@ -38,6 +38,7 @@ function fixture() {
   };
   const require = createRequire(import.meta.url);
   function load(path, dir = process.cwd()) {
+    if (path.startsWith("@/") && path.endsWith(".json")) return require(resolve("src", path.slice(2)));
     if (path === "@netlify/blobs") return { getStore: () => store };
     if (!path.startsWith("@/") && !path.startsWith(".")) return require(path);
     const file = (path.startsWith("@/") ? resolve("src", path.slice(2)) : resolve(dir,path)) + ".ts";
@@ -158,4 +159,16 @@ test("listing uses a page of records, newest first, with status changes and dele
   await db.deleteOrder("order-41");
   assert.equal((await db.listOrders(1,"reviewed")).orders[0].id,"order-42");
   assert.equal((await db.listOrders()).counts.all,41);
+});
+
+test("bundled works are used only for a missing blob, never for a saved empty gallery", async () => {
+  const {store,load} = fixture();
+  const works = load("@/app/api/admin/works/route");
+  const metadata = load("@/lib/workMetadata");
+  const original = await (await works.GET()).json();
+  assert.ok(original.length > 0);
+  assert.equal((await metadata.getWorkMetadataRecords())[0].id, original[0].id);
+  await store.set("works", "[]");
+  assert.deepEqual(await (await works.GET()).json(), []);
+  assert.deepEqual(await metadata.getWorkMetadataRecords(), []);
 });

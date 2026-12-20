@@ -8,8 +8,7 @@ const FALLBACK_PATH = "src/data/vehicles.json";
 type Vehicle = { brand: string; value: string; order?: number; [field: string]: unknown };
 
 async function getVehicles(request?: Request) {
-  const { vehiclesData } = await import("@/data/vehicles");
-  const catalog = await readCatalog<Vehicle[]>(STORAGE_KEY, FALLBACK_PATH, () => structuredClone(vehiclesData), request);
+  const catalog = await readCatalog<Vehicle[]>(STORAGE_KEY, FALLBACK_PATH, () => [], request);
   const data = catalog.data.map((v, i) => ({ ...v, order: v.order ?? i })).sort((a,b) => a.order - b.order);
   return { ...catalog, data };
 }

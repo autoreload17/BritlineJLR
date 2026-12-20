@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFile, open, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { getStore } from "@netlify/blobs";
+import bundledWorks from "@/data/works.json";
+import bundledVehicles from "@/data/vehicles.json";
 
 export class CatalogConflict extends Error {
   constructor() { super("Каталог изменился. Обновите список перед сохранением."); }
@@ -48,9 +50,17 @@ async function readVersion(key: string, path: string) {
   return { data: entry.data as unknown, version: entry.etag };
 }
 
+// These two catalogs predate Blobs. Their checked-in records are the initial
+// version only until an administrator writes a blob (including an empty array).
+function initialData(key: string) {
+  if (key === "works") return structuredClone(bundledWorks);
+  if (key === "vehicles") return structuredClone(bundledVehicles);
+  return null;
+}
+
 export async function getStorageData<T = unknown>(key: string, fallbackPath: string) {
   const snapshot = await readVersion(key, join(process.cwd(), "src/data", basename(fallbackPath)));
-  return snapshot ? snapshot.data as T : null;
+  return (snapshot ? snapshot.data : initialData(key)) as T | null;
 }
 
 export async function readCatalog<T>(
@@ -58,11 +68,11 @@ export async function readCatalog<T>(
 ) {
   const path = join(process.cwd(), "src/data", basename(fallbackPath));
   const snapshot = await readVersion(key, path);
-  const data = snapshot ? snapshot.data : initial();
+  const data = snapshot ? snapshot.data : initialData(key) ?? initial();
   if (key === "services" ? (!data || typeof data !== "object" || Array.isArray(data)) : !Array.isArray(data)) {
     throw new Error("Invalid catalog structure");
   }
-  const revision = snapshot ? digest(snapshot.version) : "new";
+  const revision = snapshot ? digest(snapshot.version) : digest("initial:" + JSON.stringify(data));
   const expected = request?.headers.get("X-Catalog-Revision");
   if (expected && revision !== expected) throw new CatalogConflict();
   const headers = { "X-Catalog-Revision": revision, "Cache-Control": "private, no-store" };
